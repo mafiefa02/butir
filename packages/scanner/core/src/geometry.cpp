@@ -38,6 +38,18 @@ double widthOf(const Box& box) {
   return std::hypot(box.corners[1].x - box.corners[0].x, box.corners[1].y - box.corners[0].y);
 }
 
+bool isInside(const Box& box, Point p) {
+  double sign = 0;
+  for (std::size_t i = 0; i < 4; ++i) {
+    const Point a = box.corners[i];
+    const Point b = box.corners[(i + 1) % 4];
+    const double side = (b.x - a.x) * (p.y - a.y) - (b.y - a.y) * (p.x - a.x);
+    if (side * sign < 0) return false;
+    sign = side;
+  }
+  return true;
+}
+
 Homography translation(double x, double y) { return {{1, 0, x, 0, 1, y, 0, 0, 1}}; }
 
 double median(std::vector<double> values) {
