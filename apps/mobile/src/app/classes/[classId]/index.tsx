@@ -29,10 +29,8 @@ function ClassDetails({ found }: { readonly found: SchoolClass }) {
           text: "Delete",
           style: "destructive",
           onPress: async () => {
-            router.back();
-            if (Exit.isFailure(await removeClass(found.id))) {
-              Alert.alert("The class was not deleted", "Try again.");
-            }
+            if (Exit.isSuccess(await removeClass(found.id))) router.back();
+            else Alert.alert("The class was not deleted", "Try again.");
           },
         },
       ],

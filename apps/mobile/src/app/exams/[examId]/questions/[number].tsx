@@ -84,7 +84,7 @@ function QuestionDetails({
   const colors = useColors();
   const body = [styles.body, { color: colors.text }];
   const small = [styles.small, { color: colors.secondaryText }];
-  const status = statusText(item.status);
+  const status = statusText(item);
   const { discrimination, difficulty, options, blank, findings } = item;
   return (
     <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={styles.screen}>

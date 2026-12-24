@@ -1,6 +1,7 @@
 import * as Match from "effect/Match";
+import * as Predicate from "effect/Predicate";
 
-import type { Finding, Measured, QuestionStatus } from "../analysis/index.ts";
+import type { Finding, ItemAnalysis, Measured } from "../analysis/index.ts";
 import { optionLetter } from "./optionLetter.ts";
 
 type Reason = Extract<Measured<unknown>, { readonly _tag: "NotMeasurable" }>["reason"];
@@ -30,12 +31,14 @@ interface StatusText {
   readonly explanation: string;
 }
 
-export const statusText = (status: QuestionStatus) =>
+export const statusText = ({ status, discrimination }: ItemAnalysis) =>
   Match.valueTags(status, {
     CannotBeJudged: (): StatusText => ({
       label: "Cannot be judged",
       tone: "secondary",
-      explanation: "The answers do not differ enough to tell strong and weak students apart.",
+      explanation: Predicate.isTagged(discrimination, "NotMeasurable")
+        ? `${reasonText(discrimination.reason)}.`
+        : "There is not enough to go on.",
     }),
     CheckKey: (): StatusText => ({
       label: "Check the key",

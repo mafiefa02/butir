@@ -1,4 +1,4 @@
-import { Column, Host, Icon, List, ListItem, Row as Line, Switch, Text } from "@expo/ui";
+import { Column, Host, Icon, List, ListItem, Row as Line, Spacer, Switch, Text } from "@expo/ui";
 import { font, frame, listStyle, monospacedDigit } from "@expo/ui/swift-ui/modifiers";
 import { type Href, useRouter } from "expo-router";
 import type { ReactElement, ReactNode } from "react";
@@ -122,13 +122,22 @@ export function SwitchRow({
   readonly value: boolean;
   readonly onChange: (value: boolean) => void;
 }) {
-  return (
-    <ListItem
-      supportingText={<Note>{detail}</Note>}
-      trailing={<Switch value={value} onValueChange={onChange} />}
-    >
+  const text = (
+    <Column spacing={2}>
       <Text textStyle={{ color: useColors().text }}>{title}</Text>
-    </ListItem>
+      <Note>{detail}</Note>
+    </Column>
+  );
+  const control = <Switch value={value} onValueChange={onChange} />;
+  // On iOS a `ListItem` is a button, which takes some of the taps that are meant for the switch.
+  return Platform.OS === "ios" ? (
+    <Line alignment="center">
+      {text}
+      <Spacer flexible />
+      {control}
+    </Line>
+  ) : (
+    <ListItem trailing={control}>{text}</ListItem>
   );
 }
 

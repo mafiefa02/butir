@@ -18,7 +18,7 @@ import { NeedsScores } from "../../../../ui/NeedsScores.tsx";
 import { useExamId } from "../../../../ui/params.ts";
 
 const discriminationText = ({ discrimination }: ItemAnalysis) => {
-  if (Predicate.isTagged(discrimination, "NotMeasurable")) return "Discrimination: none";
+  if (Predicate.isTagged(discrimination, "NotMeasurable")) return reasonText(discrimination.reason);
   const { correlation, range } = discrimination.value;
   const value = `Discrimination ${decimalText(correlation)}`;
   return Predicate.isTagged(range, "NotMeasurable")
@@ -58,7 +58,7 @@ function QuestionList({ exam, results }: { readonly exam: Exam; readonly results
         },
         { key: "heading", row: <Heading value="Correct">Questions</Heading> },
         ...items.map((item) => {
-          const { label, tone } = statusText(item.status);
+          const { label, tone } = statusText(item);
           return {
             key: item.version,
             row: (
