@@ -1,5 +1,3 @@
-import { Button, Host, Text } from "@expo/ui";
-import { controlSize, frame } from "@expo/ui/swift-ui/modifiers";
 import { useAtomSet } from "@effect/atom-react";
 import * as Exit from "effect/Exit";
 import * as Option from "effect/Option";
@@ -11,10 +9,10 @@ import { fillExamAtom } from "../../../dev/fillExam.ts";
 import type { ExamResults } from "../../../exams/results.ts";
 import { averageGrade, counted } from "../../../exams/score.ts";
 import { examResultsAtom, removeExamAtom } from "../../../storage/atoms.ts";
-import { SEED_COLOR } from "../../../ui/colors.ts";
 import { PlainList, Row } from "../../../ui/list.tsx";
 import { Loaded } from "../../../ui/Loaded.tsx";
 import { useExamId } from "../../../ui/params.ts";
+import { WideButton } from "../../../ui/WideButton.tsx";
 
 const keyState = ({ keyedCount, exam: { questions } }: ExamResults) => {
   if (keyedCount === 0) return "Not entered";
@@ -104,18 +102,16 @@ function ExamDetails({ results }: { readonly results: ExamResults }) {
         <Row title="Delete exam" titleTone="destructive" onPress={confirmDelete} />
       </PlainList>
       <View style={[styles.footer, { paddingBottom: insets.bottom + 8 }]}>
-        <Host matchContents={{ vertical: true }} seedColor={SEED_COLOR}>
-          <Button
-            modifiers={[controlSize("large")]}
-            style={{ width: "100%" }}
-            onPress={() => router.push({ pathname: "/exams/[examId]/scan", params })}
-          >
-            {/* On iOS the button is as wide as its text. */}
-            <Text modifiers={[frame({ maxWidth: Infinity })]} textStyle={{ fontWeight: "600" }}>
-              Scan sheets
-            </Text>
-          </Button>
-        </Host>
+        {/* The first sheet shows the app where the answers are. */}
+        <WideButton
+          label="Scan sheets"
+          onPress={() =>
+            router.push({
+              pathname: exam.layout === null ? "/exams/[examId]/layout" : "/exams/[examId]/scan",
+              params,
+            })
+          }
+        />
       </View>
     </>
   );
