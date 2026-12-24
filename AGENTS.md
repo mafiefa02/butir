@@ -15,12 +15,13 @@ Butir runs on Android and iPhone from one Expo codebase. All text in the app is 
 | App                    | Expo SDK 58 and React, with TypeScript                 |
 | Logic, data and errors | Effect, connected to screens with `@effect/atom-react` |
 | Standard controls      | Expo UI                                                |
+| Navigation             | Expo Router                                            |
 | Camera                 | VisionCamera v5                                        |
 | Scanner                | C++, connected through Nitro Modules                   |
-| Data on the phone      | SQLite                                                 |
+| Data on the phone      | SQLite, through `expo-sqlite`                          |
 | Server                 | Effect and Postgres                                    |
 
-Expo UI, VisionCamera, SQLite and the server are chosen but not added yet. Add each one with the first feature that needs it.
+VisionCamera and the server are chosen but not added yet. Add each one with the first feature that needs it.
 
 - Do not use Effect UI for screens. It draws native views without React, so Expo UI, VisionCamera's camera view and Reanimated do not work inside it.
 - Build the scanner first, then the app. The scanner must reach the targets of "Stage 1: technical test" in the PRD on made-up sheets before a screen depends on it.
@@ -31,15 +32,18 @@ Expo UI, VisionCamera, SQLite and the server are chosen but not added yet. Add e
 - Butir prints no answer sheet of its own. It reads the sheets that schools already use.
 - The scanner always reads from a saved sheet layout. The phone detects the layout from the first scan, and the teacher corrects and confirms it.
 - A sheet carries no exam code, so the teacher picks the exam before scanning.
+- The scanner reads JPEG and PNG photos, not HEIC. Set the camera to save JPEG.
 
 ## Code
 
-| Folder                        | Contents                                                     |
-| ----------------------------- | ------------------------------------------------------------ |
-| `apps/mobile`                 | The Expo app                                                 |
-| `packages/scanner/core`       | The scanner in plain C++, with tests that run on a computer  |
-| `packages/scanner/core/tools` | Computer-only programs that make, scan and score test sheets |
-| `packages/scanner` (the rest) | The Nitro module that connects the core to the app           |
+| Folder                        | Contents                                                                         |
+| ----------------------------- | -------------------------------------------------------------------------------- |
+| `apps/mobile`                 | The Expo app                                                                     |
+| `packages/scanner/core`       | The scanner in plain C++, with tests that run on a computer                      |
+| `packages/scanner/core/tools` | Computer-only programs that make, scan and score test sheets                     |
+| `packages/scanner/cpp`        | The bridge: photo decoding, which the tools share, and conversion to Nitro types |
+| `packages/scanner/vendor`     | Third-party C++ headers, unmodified                                              |
+| `packages/scanner` (the rest) | The Nitro module that connects the core to the app                               |
 
 Run these from the root before you push. CI runs the same commands.
 
@@ -54,7 +58,9 @@ Run these from the root before you push. CI runs the same commands.
 | `pnpm --filter @butir/scanner generate`  | Updates the Nitro files after you change a `.nitro.ts` file. Commit the result |
 
 - Before you write Effect code, read `apps/mobile/node_modules/effect/AGENTS.md`. Effect 4 differs from older versions.
-- When a native file changes, CI also builds both apps, opens them in an emulator and a simulator, and checks that the C++ core answers.
+- When a native file or an app file changes, CI also builds both apps, opens them in an emulator and a simulator, and checks that the C++ core answers. CI reads the texts on `apps/mobile/src/app/diagnostics.tsx`. Change that screen and the scripts in `.github/scripts` together.
+- Never edit a shipped migration in `apps/mobile/src/storage/migrations.ts`. Add the next number.
+- Use `apps/mobile/src/ui/HeaderButtons.tsx` for header buttons. Expo Router hides text-only header buttons on Android.
 - `detectLayout` must never return `LayoutFound` for a wrong layout. After you change it, run `score_layouts` on seeds that you did not use while you worked, and compare the "WRONG, NO FLAG" column first.
 - Never edit `packages/scanner/nitrogen/generated`, or commit `apps/mobile/ios` or `apps/mobile/android`. Tools generate them.
 - A lint rule is an error or it is off. If you must suppress one, write the reason after `--` in the same comment.
