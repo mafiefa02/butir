@@ -2,7 +2,7 @@
 
 Butir is an app, used from a phone, that scans multiple-choice answer sheets, grades them, and helps teachers fix weak questions. Butir is a working name.
 
-Read `docs/prd.md` before you plan or build a feature. It is in Indonesian and is the source of truth for scope, formulas and thresholds. Items marked **(asumsi)** are unproven. If the code needs to differ from the PRD, raise it and update the PRD in the same change.
+Read `docs/prd.md` before you plan or build a feature. It is the source of truth for scope, formulas and thresholds. Items marked **(assumption)** are unproven. If the code needs to differ from the PRD, raise it and update the PRD in the same change.
 
 This repository is public, but the PRD is private and Git ignores it. The file lives in the main checkout on the owner's computer, and T3 Code links it into each new worktree. Never commit it, and never quote it in a commit, pull request, issue or code comment. If `docs/prd.md` is missing, ask the owner for it instead of guessing what it says.
 
@@ -23,7 +23,7 @@ Butir runs on Android and iPhone from one Expo codebase.
 Expo UI, VisionCamera, SQLite and the server are chosen but not added yet. Add each one with the first feature that needs it.
 
 - Do not use Effect UI for screens. It draws native views without React, so Expo UI, VisionCamera's camera view and Reanimated do not work inside it.
-- Build the scanner before any other screen. It must pass "Tahap 1: uji teknis" in the PRD on real Android phones and an iPhone.
+- Build the scanner before any other screen. It must pass "Stage 1: technical test" in the PRD on real Android phones and an iPhone.
 - If the camera is the part that fails the test, replace only the camera with native code. Keep the C++ scanner.
 - Keep the C++ scanner free of phone APIs, so that it can also run on a computer against test images.
 - Scanning, scoring and item analysis work offline.
@@ -66,8 +66,8 @@ Run these from the root before you push. CI runs the same commands.
 
 ## Before real student data
 
-Use made-up data only, in tests, fixtures and screenshots, until the three requirements in the PRD section "Data siswa dan privasi" are met.
+Use made-up data only, in tests, fixtures and screenshots, until the three requirements in the PRD section "Student data and privacy" are met.
 
 ## Scope
 
-Version 1 is multiple choice only. Check "Tidak termasuk versi 1" in the PRD before you add a feature.
+Version 1 is multiple choice only. Check "Not in version 1" in the PRD before you add a feature.
