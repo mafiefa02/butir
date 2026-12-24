@@ -31,11 +31,12 @@ Expo UI, VisionCamera, SQLite and the server are chosen but not added yet. Add e
 
 ## Code
 
-| Folder                        | Contents                                                    |
-| ----------------------------- | ----------------------------------------------------------- |
-| `apps/mobile`                 | The Expo app                                                |
-| `packages/scanner/core`       | The scanner in plain C++, with tests that run on a computer |
-| `packages/scanner` (the rest) | The Nitro module that connects the core to the app          |
+| Folder                        | Contents                                                     |
+| ----------------------------- | ------------------------------------------------------------ |
+| `apps/mobile`                 | The Expo app                                                 |
+| `packages/scanner/core`       | The scanner in plain C++, with tests that run on a computer  |
+| `packages/scanner/core/tools` | Computer-only programs that make, scan and score test sheets |
+| `packages/scanner` (the rest) | The Nitro module that connects the core to the app           |
 
 Run these from the root before you push. CI runs the same commands.
 
@@ -45,10 +46,13 @@ Run these from the root before you push. CI runs the same commands.
 | `pnpm test`                              | Runs the TypeScript tests                                                      |
 | `pnpm knip`                              | Finds unused files, exports and dependencies                                   |
 | `pnpm --filter @butir/scanner core:test` | Builds and tests the C++ core                                                  |
+| `pnpm sheet:score`                       | Scores layout detection on 99 made-up sheets                                   |
+| `pnpm sheet:detect <photo>`              | Draws the layout that the scanner finds on a copy of the photo                 |
 | `pnpm --filter @butir/scanner generate`  | Updates the Nitro files after you change a `.nitro.ts` file. Commit the result |
 
 - Before you write Effect code, read `apps/mobile/node_modules/effect/AGENTS.md`. Effect 4 differs from older versions.
 - When a native file changes, CI also builds both apps, opens them in an emulator and a simulator, and checks that the C++ core answers.
+- `detectLayout` must never return `LayoutFound` for a wrong layout. After you change it, run `score_layouts` on seeds that you did not use while you worked, and compare the "WRONG, NO FLAG" column first.
 - Never edit `packages/scanner/nitrogen/generated`, or commit `apps/mobile/ios` or `apps/mobile/android`. Tools generate them.
 - A lint rule is an error or it is off. If you must suppress one, write the reason after `--` in the same comment.
 

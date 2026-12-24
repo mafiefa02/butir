@@ -2,7 +2,7 @@
 
 Butir is an Android and iPhone app for teachers. It scans multiple-choice answer sheets, grades them, and shows which questions need fixing. After a question is revised and used again, it compares the two versions.
 
-Butir is a working name. The app currently opens one screen that proves the C++ scanner is connected. The stack and the code rules are in [AGENTS.md](AGENTS.md).
+Butir is a working name. The app currently opens one screen that proves the C++ scanner is connected. The C++ scanner can find the answer layout in a photo, but only on a computer so far. The stack and the code rules are in [AGENTS.md](AGENTS.md).
 
 ## Set up
 
@@ -19,3 +19,19 @@ The app contains its own native code, so it does not run in Expo Go.
 - **iPhone simulator:** install Xcode and CocoaPods, and run `pnpm --filter @butir/mobile ios`.
 
 After the app is installed from your computer, `pnpm --filter @butir/mobile start` is enough for TypeScript changes.
+
+## Try the scanner on a photo
+
+These commands need CMake and a C++ compiler. On a Mac, install Xcode and run `brew install cmake`. The first build downloads a few pinned files.
+
+1. Run `pnpm sheet:detect ~/Desktop/photo.jpg`. JPEG and PNG work everywhere, and HEIC works on a Mac.
+2. Open `photo.layout.jpg`, which is saved beside the photo. It shows the layout that the scanner found, or says that it is not sure and why.
+
+To see how often the scanner is right, run `pnpm sheet:score`. It makes 99 answer sheets with invented data, scores the scanner on them, and saves a picture of each failure in `packages/scanner/build/failures`.
+
+To score real sheets:
+
+1. Put the photos in `packages/scanner/real-sheets`. Git ignores this folder, because a sheet can identify a school.
+2. Run `pnpm sheet:detect` on each photo. It writes what it found to a `.layout.txt` file.
+3. Correct each `.layout.txt` file by hand, and then delete its line that starts with `tag result`. The score refuses a file that still has this line. To check your changes, run `packages/scanner/build/tools/draw_layout <photo> <layout file> <picture>`.
+4. Run `packages/scanner/build/tools/score_layouts packages/scanner/real-sheets`.

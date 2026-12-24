@@ -6,7 +6,7 @@
   "types": "./src/Scanner.nitro.ts",
   "scripts": {
     "generate": "nitrogen",
-    "core:build": "cmake -S core -B build && cmake --build build",
+    "core:build": "cmake -S core -B build && cmake --build build -j 4",
     "core:test": "pnpm run core:build && ctest --test-dir build --output-on-failure"
   },
   "devDependencies": {
