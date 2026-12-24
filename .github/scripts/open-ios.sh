@@ -13,7 +13,8 @@ xcrun simctl launch booted com.mafiefa.butir
 for _ in $(seq 15); do
   sleep 2
   xcrun simctl io booted screenshot "$screen/ios.png"
-  if swift .github/scripts/read-text.swift "$screen/ios.png" | tee "$screen/text.txt" | grep -qE 'Pemindai [0-9]'; then
+  swift .github/scripts/read-text.swift "$screen/ios.png" > "$screen/text.txt"
+  if grep -qE 'Pemindai [0-9]' "$screen/text.txt"; then
     exit 0
   fi
 done
