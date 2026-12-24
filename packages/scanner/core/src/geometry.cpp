@@ -1,6 +1,7 @@
 #include "geometry.hpp"
 
 #include <algorithm>
+#include <cmath>
 
 namespace butir::scanner {
 
@@ -26,6 +27,15 @@ Homography Homography::then(const Homography& next) const {
     }
   }
   return result;
+}
+
+Point centerOf(const Box& box) {
+  const auto& c = box.corners;
+  return {(c[0].x + c[1].x + c[2].x + c[3].x) / 4, (c[0].y + c[1].y + c[2].y + c[3].y) / 4};
+}
+
+double widthOf(const Box& box) {
+  return std::hypot(box.corners[1].x - box.corners[0].x, box.corners[1].y - box.corners[0].y);
 }
 
 Homography translation(double x, double y) { return {{1, 0, x, 0, 1, y, 0, 0, 1}}; }

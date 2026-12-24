@@ -30,6 +30,11 @@ struct Homography {
   Homography then(const Homography& next) const;
 };
 
+Point centerOf(const Box& box);
+
+// The length of the printed top edge.
+double widthOf(const Box& box);
+
 Homography translation(double x, double y);
 
 double median(std::vector<double> values);

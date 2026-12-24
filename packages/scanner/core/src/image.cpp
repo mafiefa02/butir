@@ -149,8 +149,9 @@ Raster<std::uint8_t> shrink(const GrayImageView& photo, int longSide) {
 }
 
 InkImage separateInk(const Raster<std::uint8_t>& gray) {
-  const Raster<std::uint8_t> paper = paperBrightness(gray);
   InkImage result;
+  result.paper = paperBrightness(gray);
+  const Raster<std::uint8_t>& paper = result.paper;
   result.darkness = Raster<std::uint8_t>(gray.width, gray.height);
   std::array<std::int64_t, 256> levels{};
   std::array<std::int64_t, 256> steps{};
