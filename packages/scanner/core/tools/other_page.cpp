@@ -127,7 +127,7 @@ void drawDesk(PageWriter& page) {
 Page drawOtherPage(OtherPage kind, Random& random) {
   PageWriter page{random};
   const auto finish = [&](const char* name) -> Page {
-    return {std::move(page.image), {{"kind", name}}, std::nullopt};
+    return {std::move(page.image), {{"kind", name}}, std::nullopt, {}};
   };
   switch (kind) {
     case OtherPage::kQuestionPaper: drawQuestionPaper(page); return finish("question-paper");

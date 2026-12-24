@@ -32,7 +32,7 @@ class Reader {
     if (!nextLine() || word_ != "butir-layout" || number() != 1) fail("expected \"butir-layout 1\"");
     endOfLine();
     if (!nextLine() || word_ != "image") fail("expected \"image <width> <height>\"");
-    LayoutFile file{.imageWidth = number(), .imageHeight = number(), .tags = {}, .layout = {}};
+    LayoutFile file{.imageWidth = number(), .imageHeight = number(), .tags = {}, .layout = {}, .marks = {}};
     if (file.imageWidth < 1 || file.imageHeight < 1) fail("the image size must be 1 or more");
     endOfLine();
 
@@ -43,18 +43,25 @@ class Reader {
         readTag(file);
         continue;
       }
-      if (word_ == "no-layout") {
+      if (word_ == "marked" || word_ == "struck-out") {
+        if (file.marks.questions.empty()) fail("\"" + word_ + "\" needs a question above it");
+        QuestionMarks& marks = file.marks.questions.back();
+        (word_ == "marked" ? marks.marked : marks.struckOut).push_back(number());
+      } else if (word_ == "marked-digit") {
+        readMarkedDigit(file.marks);
+      } else if (word_ == "no-layout") {
         hasNoLayout = true;
       } else if (word_ == "question") {
         requireOptions(layout);
         layout.questions.push_back({.number = number(), .options = {}});
+        file.marks.questions.emplace_back();
       } else if (word_ == "option") {
         if (layout.questions.empty()) fail("an option needs a question above it");
         layout.questions.back().options.push_back(box());
       } else if (word_ == "writing-field") {
         layout.writingFields.push_back({box()});
       } else if (word_ == "number-grid") {
-        readNumberGrid(layout);
+        readNumberGrid(layout, file.marks);
       } else {
         fail("unknown word \"" + word_ + "\"");
       }
@@ -115,7 +122,14 @@ class Reader {
     file.tags[tag.substr(0, equals)] = tag.substr(equals + 1);
   }
 
-  void readNumberGrid(Layout& layout) {
+  void readMarkedDigit(SheetMarks& marks) {
+    if (marks.numberGrids.empty()) fail("a marked-digit needs a number-grid above it");
+    const auto column = static_cast<std::size_t>(number());
+    if (column >= marks.numberGrids.back().size()) fail("the number-grid has no such column");
+    marks.numberGrids.back()[column].push_back(number());
+  }
+
+  void readNumberGrid(Layout& layout, SheetMarks& marks) {
     const int columns = number();
     if (columns < 1 || columns > 100) fail("a number-grid needs 1 to 100 columns");
     endOfLine();
@@ -128,6 +142,7 @@ class Reader {
       }
     }
     layout.numberGrids.push_back(std::move(grid));
+    marks.numberGrids.emplace_back(static_cast<std::size_t>(columns));
   }
 
   void requireOptions(const Layout& layout) const {
@@ -151,15 +166,26 @@ void writeLayoutFile(std::ostream& output, const LayoutFile& file) {
     output << "no-layout\n";
     return;
   }
-  for (const auto& question : file.layout->questions) {
+  for (std::size_t i = 0; i < file.layout->questions.size(); ++i) {
+    const auto& question = file.layout->questions[i];
     output << "question " << question.number << '\n';
     for (const Box& option : question.options) writeBox(output, "option", option);
+    if (i >= file.marks.questions.size()) continue;
+    for (const int option : file.marks.questions[i].marked) output << "marked " << option << '\n';
+    for (const int option : file.marks.questions[i].struckOut) output << "struck-out " << option << '\n';
   }
   for (const auto& field : file.layout->writingFields) writeBox(output, "writing-field", field.area);
-  for (const auto& grid : file.layout->numberGrids) {
+  for (std::size_t i = 0; i < file.layout->numberGrids.size(); ++i) {
+    const auto& grid = file.layout->numberGrids[i];
     output << "number-grid " << grid.columns.size() << '\n';
     for (const auto& column : grid.columns) {
       for (const Box& digit : column) writeBox(output, "digit", digit);
+    }
+    if (i >= file.marks.numberGrids.size()) continue;
+    for (std::size_t column = 0; column < file.marks.numberGrids[i].size(); ++column) {
+      for (const int digit : file.marks.numberGrids[i][column]) {
+        output << "marked-digit " << column << ' ' << digit << '\n';
+      }
     }
   }
 }
