@@ -9,13 +9,10 @@ endif()
 add_library(
   butir_scanner_core
   STATIC
-  src/alignment.cpp
   src/blocks.cpp
-  src/choices.cpp
   src/columns.cpp
   src/components.cpp
   src/fields.cpp
-  src/form.cpp
   src/geometry.cpp
   src/glyphs.cpp
   src/grids.cpp
@@ -26,11 +23,8 @@ add_library(
   src/letters.cpp
   src/numbering.cpp
   src/page.cpp
-  src/pen.cpp
-  src/reading.cpp
   src/rows.cpp
   src/scanner.cpp
-  src/sections.cpp
 )
 target_include_directories(butir_scanner_core PUBLIC include)
 target_compile_features(butir_scanner_core PUBLIC cxx_std_20)
