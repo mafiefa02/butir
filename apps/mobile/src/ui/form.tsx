@@ -4,7 +4,7 @@ import { Stack, useRouter } from "expo-router";
 import type { ReactNode } from "react";
 import { ScrollView, StyleSheet, View } from "react-native";
 
-import { useColors } from "./colors.ts";
+import { SEED_COLOR, useColors } from "./colors.ts";
 import { HeaderButtons } from "./HeaderButtons.tsx";
 
 const SMALL_TEXT = [font({ textStyle: "subheadline" })];
@@ -57,7 +57,7 @@ export function Field({
   const help = error ?? hint;
   return (
     <View style={[styles.field, { borderBottomColor: colors.separator }]}>
-      <Host matchContents={{ vertical: true }} seedColor={colors.tint}>
+      <Host matchContents={{ vertical: true }} seedColor={SEED_COLOR}>
         <Column spacing={6}>
           <Text modifiers={SMALL_TEXT} textStyle={{ color: colors.secondaryText }}>
             {label}

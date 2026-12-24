@@ -2,7 +2,7 @@ import { Button, Host, Row } from "@expo/ui";
 import { Stack } from "expo-router";
 import { Platform } from "react-native";
 
-import { useColors } from "./colors.ts";
+import { SEED_COLOR } from "./colors.ts";
 
 interface HeaderButton {
   readonly label: string;
@@ -57,18 +57,17 @@ function IosHeaderButtons({ action, isDone = false, cancel, secondary }: HeaderB
 }
 
 function AndroidHeaderButtons({ action, cancel, secondary }: HeaderButtonsProps) {
-  const { tint } = useColors();
   return (
     <>
       {cancel && (
         <Stack.Toolbar placement="left" asChild>
-          <Host matchContents seedColor={tint}>
+          <Host matchContents seedColor={SEED_COLOR}>
             <AndroidButton {...cancel} />
           </Host>
         </Stack.Toolbar>
       )}
       <Stack.Toolbar placement="right" asChild>
-        <Host matchContents seedColor={tint}>
+        <Host matchContents seedColor={SEED_COLOR}>
           <Row alignment="center">
             {secondary && <AndroidButton {...secondary} />}
             <AndroidButton {...action} />

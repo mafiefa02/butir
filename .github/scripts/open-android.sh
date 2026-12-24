@@ -47,6 +47,10 @@ walk() {
   open_link butir:///classes; sleep 2; tap 8A; shot 9-class; tap "Ani Contoh"; shot 10-student
   adb shell cmd uimode night yes; open_link butir:///; shot 11-dark-home; tap Science; shot 12-dark-exam
   tap "Answer key"; shot 13-dark-key
+  open_link butir:///; adb shell cmd uimode night no; tap Science; tap "Answer key"
+  for q in 1 2 3 4 5 6 7 8 9; do tap "Question $q, B"; done; adb shell input swipe 200 600 200 100; sleep 1
+  for q in 10 11 12; do tap "Question $q, D"; done; shot 14-key-done
+  adb shell input keyevent 4; sleep 1; tap Scores; shot 15-scores-empty
 }
 
 checked=false

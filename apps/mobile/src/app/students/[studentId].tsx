@@ -81,7 +81,7 @@ function EditStudent({ student }: { readonly student: SchoolClass["students"][nu
       />
       <View style={{ paddingTop: 24, alignItems: "flex-start" }}>
         <ActionButton
-          tone="destructive"
+          isDestructive
           label="Delete student"
           variant="outlined"
           onPress={confirmDelete}

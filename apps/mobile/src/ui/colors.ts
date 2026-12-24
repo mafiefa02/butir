@@ -1,4 +1,7 @@
-import { useColorScheme } from "react-native";
+import { Platform, useColorScheme } from "react-native";
+
+/** Expo UI takes its accent from this: the exact color on iOS, a Material palette on Android. */
+export const SEED_COLOR = "#007aff";
 
 const light = {
   background: "#ffffff",
@@ -7,7 +10,8 @@ const light = {
   faint: "#b4b4ba",
   separator: "#d6d6da",
   control: "#ededf0",
-  tint: "#007aff",
+  // On Android, these are the accents that Material makes from the seed.
+  tint: Platform.OS === "ios" ? SEED_COLOR : "#445e91",
   onTint: "#ffffff",
   warning: "#a34b00",
   success: "#1f7a34",
@@ -21,8 +25,8 @@ const dark: typeof light = {
   faint: "#5c5c61",
   separator: "#38383a",
   control: "#2c2c2e",
-  tint: "#0a84ff",
-  onTint: "#ffffff",
+  tint: Platform.OS === "ios" ? "#0a84ff" : "#adc6ff",
+  onTint: Platform.OS === "ios" ? "#ffffff" : "#112f60",
   warning: "#ffb340",
   success: "#4cd964",
   destructive: "#ff6961",

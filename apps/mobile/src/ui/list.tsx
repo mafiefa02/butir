@@ -1,10 +1,21 @@
-import { Column, Host, Icon, List, ListItem, Row as Line, Spacer, Switch, Text } from "@expo/ui";
+import {
+  Column,
+  Host,
+  Icon,
+  List,
+  ListItem,
+  type ListItemProps,
+  Row as Line,
+  Spacer,
+  Switch,
+  Text,
+} from "@expo/ui";
 import { font, frame, listStyle, monospacedDigit } from "@expo/ui/swift-ui/modifiers";
 import { type Href, useRouter } from "expo-router";
 import type { ReactElement, ReactNode } from "react";
 import { Platform } from "react-native";
 
-import { useColors } from "./colors.ts";
+import { SEED_COLOR, useColors } from "./colors.ts";
 
 type Tone = "text" | "secondary" | "tint" | "warning" | "success" | "destructive";
 
@@ -19,7 +30,7 @@ const toneColor = (colors: ReturnType<typeof useColors>, tone: Tone) =>
 
 export function PlainList({ children }: { readonly children: ReactNode }) {
   return (
-    <Host seedColor={useColors().tint} style={{ flex: 1 }}>
+    <Host seedColor={SEED_COLOR} style={{ flex: 1 }}>
       <Column modifiers={PLAIN_LIST}>
         <List>{children}</List>
       </Column>
@@ -40,6 +51,11 @@ function Note({
       {children}
     </Text>
   );
+}
+
+/** Android puts a tinted panel behind each row, unless the row has the color of the screen. */
+function PlainItem(props: ListItemProps) {
+  return <ListItem {...props} colors={{ containerColor: useColors().background }} />;
 }
 
 interface RowProps {
@@ -81,7 +97,7 @@ export function Row({
     </>
   );
   return (
-    <ListItem
+    <PlainItem
       {...(press && { onPress: press })}
       {...((value !== undefined || opensScreen) && {
         trailing: (
@@ -106,7 +122,7 @@ export function Row({
           <Column spacing={2}>{text}</Column>
         </Line>
       )}
-    </ListItem>
+    </PlainItem>
   );
 }
 
@@ -136,7 +152,7 @@ export function SwitchRow({
       {control}
     </Line>
   ) : (
-    <ListItem trailing={control}>{text}</ListItem>
+    <PlainItem trailing={control}>{text}</PlainItem>
   );
 }
 
@@ -149,11 +165,11 @@ export function Heading({
   readonly value?: string;
 }) {
   return (
-    <ListItem {...(value !== undefined && { trailing: <Note>{value}</Note> })}>
+    <PlainItem {...(value !== undefined && { trailing: <Note>{value}</Note> })}>
       <Text modifiers={HEADING_TEXT} textStyle={{ color: useColors().text, fontWeight: "600" }}>
         {children}
       </Text>
-    </ListItem>
+    </PlainItem>
   );
 }
 

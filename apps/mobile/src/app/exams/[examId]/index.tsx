@@ -11,7 +11,7 @@ import { fillExamAtom } from "../../../dev/fillExam.ts";
 import type { ExamResults } from "../../../exams/results.ts";
 import { averageGrade, counted } from "../../../exams/score.ts";
 import { examResultsAtom, removeExamAtom } from "../../../storage/atoms.ts";
-import { useColors } from "../../../ui/colors.ts";
+import { SEED_COLOR } from "../../../ui/colors.ts";
 import { PlainList, Row } from "../../../ui/list.tsx";
 import { Loaded } from "../../../ui/Loaded.tsx";
 import { useExamId } from "../../../ui/params.ts";
@@ -26,7 +26,6 @@ const keyState = ({ keyedCount, exam: { questions } }: ExamResults) => {
 function ExamDetails({ results }: { readonly results: ExamResults }) {
   const router = useRouter();
   const insets = useSafeAreaInsets();
-  const colors = useColors();
   const removeExam = useAtomSet(removeExamAtom, { mode: "promiseExit" });
   const fillExam = useAtomSet(fillExamAtom);
   const { exam, scannedCount, expectedCount, toCheck } = results;
@@ -105,17 +104,14 @@ function ExamDetails({ results }: { readonly results: ExamResults }) {
         <Row title="Delete exam" titleTone="destructive" onPress={confirmDelete} />
       </PlainList>
       <View style={[styles.footer, { paddingBottom: insets.bottom + 8 }]}>
-        <Host matchContents={{ vertical: true }} seedColor={colors.tint}>
+        <Host matchContents={{ vertical: true }} seedColor={SEED_COLOR}>
           <Button
             modifiers={[controlSize("large")]}
             style={{ width: "100%" }}
             onPress={() => router.push({ pathname: "/exams/[examId]/scan", params })}
           >
             {/* On iOS the button is as wide as its text. */}
-            <Text
-              modifiers={[frame({ maxWidth: Infinity })]}
-              textStyle={{ color: colors.onTint, fontWeight: "600" }}
-            >
+            <Text modifiers={[frame({ maxWidth: Infinity })]} textStyle={{ fontWeight: "600" }}>
               Scan sheets
             </Text>
           </Button>
