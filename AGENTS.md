@@ -10,11 +10,12 @@ The platform and tech stack are not chosen yet. Do not assume either.
 
 1. **No silent misreads.** A double, blank or faint answer is flagged for the teacher.
 2. **A sheet counts once.** Scanning the same sheet twice never counts it twice.
-3. **Photos stay on the phone.** Scanning works without uploading the photo.
-4. **Names stay on the phone.** The server stores only student codes, answers and scores. Treat coded data as personal data too.
+3. **Photos stay on the phone.** Scanning works without uploading the photo. The only exception is rule 8.
+4. **Names stay on the phone.** The server stores only student codes, multiple-choice answers and scores. Treat coded data as personal data too.
 5. **Workspaces are isolated.** Every exam belongs to one workspace (*ruang kerja*), owned by one teacher or one school. No workspace can read another's data.
-6. **AI never sees per-student data.** It receives only question text, the answer key, the indicator and combined statistics.
+6. **AI never sees per-student data.** It receives only question text, the answer key, the indicator and combined statistics. The only exception is rule 8.
 7. **A key change recalculates everything.** Scores and item analysis are redone, and the teacher sees whose score changed.
+8. **Essay answers are used, not kept.** If essay scoring is built, the phone uploads only the cropped answer boxes, without names or codes sent to the AI. The server uses them for scoring only and never stores them, including in logs and backups. The teacher approves every score.
 
 ## Before real student data
 
