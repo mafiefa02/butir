@@ -5,7 +5,7 @@ set -euo pipefail
 
 screen="$RUNNER_TEMP/screen"
 mkdir -p "$screen"
-adb install apps/mobile/android/app/build/outputs/apk/release/app-release.apk
+adb install app-release.apk
 adb shell am start -W -n com.mafiefa.butir/.MainActivity
 
 for _ in $(seq 30); do
