@@ -14,10 +14,6 @@ function(butir_download name url sha256)
 endfunction()
 
 butir_download(
-  stb_image ${STB}/stb_image.h
-  dfc2aadda6295f67f677587773f25e5bf8c8ad427ed0db7c518525c91e72e020
-)
-butir_download(
   stb_image_write ${STB}/stb_image_write.h
   5d89edc8bffd848f3e138b2a1dbec67aadbed591894bde16ade7c83dc233af9b
 )
@@ -38,7 +34,7 @@ FetchContent_Declare(
   URL https://github.com/liberationfonts/liberation-fonts/files/7261482/liberation-fonts-ttf-2.1.5.tar.gz
   URL_HASH SHA256=7191c669bf38899f73a2094ed00f7b800553364f90e2637010a69c0e268f25d0
 )
-FetchContent_MakeAvailable(stb_image stb_image_write stb_truetype carlito patrick_hand liberation)
+FetchContent_MakeAvailable(stb_image_write stb_truetype carlito patrick_hand liberation)
 
 find_package(Threads REQUIRED)
 
@@ -57,8 +53,10 @@ add_library(
   score.cpp
   sheet.cpp
   stb.cpp
+  ../../cpp/photo_file.cpp
 )
-target_include_directories(butir_scanner_tools PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
+target_include_directories(butir_scanner_tools PUBLIC ${CMAKE_CURRENT_SOURCE_DIR} ../../cpp)
+target_include_directories(butir_scanner_tools SYSTEM PRIVATE ../../vendor)
 target_link_libraries(butir_scanner_tools PUBLIC butir_scanner_core Threads::Threads)
 target_compile_options(
   butir_scanner_tools
@@ -72,7 +70,7 @@ set_source_files_properties(
   PROPERTIES
   COMPILE_OPTIONS "-w"
   INCLUDE_DIRECTORIES
-  "${stb_image_SOURCE_DIR};${stb_image_write_SOURCE_DIR};${stb_truetype_SOURCE_DIR}"
+  "${stb_image_write_SOURCE_DIR};${stb_truetype_SOURCE_DIR}"
 )
 set_source_files_properties(
   canvas.cpp

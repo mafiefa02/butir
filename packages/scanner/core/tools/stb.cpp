@@ -1,5 +1,3 @@
-#include "stb.hpp"
-
 #include "font.hpp"
 #include "image_file.hpp"
 
@@ -8,30 +6,12 @@
 #include <iterator>
 #include <stdexcept>
 
-#define STB_IMAGE_IMPLEMENTATION
-#define STBI_ONLY_JPEG
-#define STBI_ONLY_PNG
-#include "stb_image.h"
 #define STB_IMAGE_WRITE_IMPLEMENTATION
 #include "stb_image_write.h"
 #define STB_TRUETYPE_IMPLEMENTATION
 #include "stb_truetype.h"
 
 namespace butir::tools {
-
-ColorImage decodeStoredPixels(const std::vector<std::uint8_t>& bytes) {
-  int width = 0;
-  int height = 0;
-  int channels = 0;
-  stbi_uc* pixels = stbi_load_from_memory(bytes.data(), static_cast<int>(bytes.size()), &width,
-                                          &height, &channels, 3);
-  if (pixels == nullptr) {
-    throw std::runtime_error(std::string{"not a readable JPEG or PNG ("} + stbi_failure_reason() + ")");
-  }
-  std::vector<std::uint8_t> copy(pixels, pixels + 3 * static_cast<std::size_t>(width) * height);
-  stbi_image_free(pixels);
-  return {width, height, std::move(copy)};
-}
 
 std::vector<std::uint8_t> encodeJpeg(const ColorImage& image, int quality) {
   std::vector<std::uint8_t> bytes;
