@@ -1,0 +1,16 @@
+packages:
+  - apps/*
+  - packages/*
+
+catalog:
+  "@effect/atom-react": 4.2.1
+  "@effect/vitest": 4.2.1
+  "@types/node": 24.12.4
+  effect: 4.2.1
+  vite: npm:@voidzero-dev/vite-plus-core@8.4.4001
+  vite-plus: 1.11.1
+
+overrides:
+  vite: "catalog:"
+
+strictPeerDependencies: true

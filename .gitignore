@@ -5,3 +5,9 @@
 .t3/
 # Agent worktrees made by Claude Code
 .claude/worktrees/
+
+node_modules/
+*.tsbuildinfo
+
+# Scanner tests built on a computer
+packages/scanner/build/
