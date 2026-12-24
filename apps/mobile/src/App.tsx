@@ -9,9 +9,9 @@ import { scannerCoreVersionAtom } from "./scanner/atoms.ts";
 export function App() {
   const scheme = useColorScheme() === "dark" ? dark : light;
   const scannerStatus = AsyncResult.match(useAtomValue(scannerCoreVersionAtom), {
-    onInitial: () => "Memuat pemindai",
-    onFailure: () => "Pemindai tidak tersedia di aplikasi ini",
-    onSuccess: ({ value }) => `Pemindai ${value}`,
+    onInitial: () => "Loading the scanner",
+    onFailure: () => "The scanner is not available in this app",
+    onSuccess: ({ value }) => `Scanner ${value}`,
   });
 
   return (

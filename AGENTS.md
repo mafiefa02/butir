@@ -8,7 +8,7 @@ This repository is public, but the PRD is private and Git ignores it. The file l
 
 ## Stack
 
-Butir runs on Android and iPhone from one Expo codebase.
+Butir runs on Android and iPhone from one Expo codebase. All text in the app is in English.
 
 | Part                   | Choice                                                 |
 | ---------------------- | ------------------------------------------------------ |

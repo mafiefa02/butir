@@ -10,7 +10,7 @@ adb shell am start -W -n com.mafiefa.butir/.MainActivity
 
 for _ in $(seq 30); do
   adb exec-out uiautomator dump /dev/tty > "$screen/layout.xml" || true
-  if grep -qE 'text="Pemindai [0-9]' "$screen/layout.xml"; then
+  if grep -qE 'text="Scanner [0-9]' "$screen/layout.xml"; then
     adb exec-out screencap -p > "$screen/android.png"
     exit 0
   fi
