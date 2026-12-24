@@ -1,0 +1,12 @@
+name: Set up the workspace
+description: Install Vite+, Node.js, pnpm and the workspace dependencies from cache.
+runs:
+  using: composite
+  steps:
+    - uses: voidzero-dev/setup-vp@f73b5bad028718b08aaee25279c97aecd73644b3 # v1.23.2
+      with:
+        node-version-file: package.json
+        cache: true
+        cache-toolchain: true
+        run-install: |
+          - args: ["--frozen-lockfile"]

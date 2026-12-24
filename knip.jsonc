@@ -1,0 +1,11 @@
+{
+  "$schema": "https://unpkg.com/knip@6/schema.json",
+  // Installed with the C++ toolchain, not from npm.
+  "ignoreBinaries": ["cmake", "ctest"],
+  "workspaces": {
+    "packages/scanner": {
+      // Nitrogen finds specs by file name.
+      "entry": ["src/*.nitro.ts"],
+    },
+  },
+}

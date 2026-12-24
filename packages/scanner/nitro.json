@@ -1,0 +1,20 @@
+{
+  "$schema": "https://nitro.margelo.com/nitro.schema.json",
+  "cxxNamespace": ["butirscanner"],
+  "ios": {
+    "iosModuleName": "ButirScanner"
+  },
+  "android": {
+    "androidNamespace": ["butirscanner"],
+    "androidCxxLibName": "ButirScanner"
+  },
+  "autolinking": {
+    "Scanner": {
+      "all": {
+        "language": "c++",
+        "implementationClassName": "HybridScanner"
+      }
+    }
+  },
+  "ignorePaths": ["node_modules", "build"]
+}

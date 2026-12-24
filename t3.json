@@ -1,0 +1,17 @@
+{
+  "$schema": "https://t3.codes/schema/t3.json",
+  "scripts": [
+    {
+      "name": "Dev",
+      "command": "pnpm --filter @butir/mobile start",
+      "icon": "play",
+      "stopOnSettle": true
+    },
+    {
+      "name": "Set up worktree",
+      "command": "mkdir -p docs && ln -sfn \"$T3CODE_PROJECT_ROOT/docs/prd.md\" docs/prd.md && pnpm install --frozen-lockfile",
+      "icon": "configure",
+      "runOnWorktreeCreate": true
+    }
+  ]
+}
