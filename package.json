@@ -7,7 +7,9 @@
     "check": "effect-tsgo vp check",
     "fix": "effect-tsgo vp check --fix",
     "test": "vp test run",
-    "knip": "knip"
+    "knip": "knip",
+    "sheet:detect": "pnpm --filter @butir/scanner core:build && packages/scanner/build/tools/detect_layout",
+    "sheet:score": "pnpm --filter @butir/scanner core:build && packages/scanner/build/tools/generate_sheets packages/scanner/build/sheets && packages/scanner/build/tools/score_layouts packages/scanner/build/sheets --save-failures packages/scanner/build/failures"
   },
   "devDependencies": {
     "@effect/tsgo": "0.79.0",
