@@ -80,7 +80,8 @@ function KeyGrid({ results }: { readonly results: ExamResults }) {
   const [draft, setDraft] = useState<DraftKey>(() =>
     exam.questions.map(({ correctOption }) => correctOption),
   );
-  // Two quick taps can come before the next render, so the second must build on the first.
+  // Two quick taps can come before the next render, so the second must build on the first. It must
+  // also know that the first one completed the key, because from then on a change can move scores.
   const latest = useRef(draft);
   const mustConfirm = scannedCount > 0 && Option.isSome(scorable);
   const isChanged = exam.questions.some(
@@ -96,14 +97,15 @@ function KeyGrid({ results }: { readonly results: ExamResults }) {
 
   const choose = useCallback(
     async (position: number, option: OptionIndex) => {
+      const isComplete = latest.current.every((current) => current !== null);
       const next = latest.current.with(position, option);
       latest.current = next;
       setDraft(next);
-      if (mustConfirm) return;
+      if (scannedCount > 0 && isComplete) return;
       const saved = await saveKey({ examId: exam.id, correctOptions: next });
       if (Exit.isFailure(saved)) Alert.alert("The key was not saved", "Try again.");
     },
-    [exam.id, mustConfirm, saveKey],
+    [exam.id, saveKey, scannedCount],
   );
 
   const entered = draft.filter((option) => option !== null).length;

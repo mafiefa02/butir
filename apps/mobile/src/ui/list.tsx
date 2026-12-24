@@ -2,7 +2,6 @@ import { Column, Host, Icon, List, ListItem, Row as Line, Spacer, Switch, Text }
 import { font, frame, listStyle, monospacedDigit } from "@expo/ui/swift-ui/modifiers";
 import { type Href, useRouter } from "expo-router";
 import type { ReactElement, ReactNode } from "react";
-
 import { Platform } from "react-native";
 
 import { useColors } from "./colors.ts";
