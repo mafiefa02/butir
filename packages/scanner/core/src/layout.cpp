@@ -21,6 +21,8 @@ constexpr int kWorkingLongSide = 2000;
 constexpr int kSmallestSide = 400;
 // Letters in line without numbers beside them are text, not answers.
 constexpr double kFewestNumbers = 0.25;
+// The flattened sheet may be this much larger than the photo.
+constexpr double kLargestGrowth = 1.5;
 // Less ink than this, compared with a printed mark, is dirt or part of a pen stroke.
 constexpr double kBlankPaper = 0.4;
 // How far right of a block to look for the numbers of another one, in option steps.
@@ -49,9 +51,25 @@ void removeMarks(Page& page, const std::vector<DigitGrid>& grids) {
 }
 
 UprightSheet findUprightSheet(const InkImage& image, const Homography& photoToPage) {
-  FlatPage flat = flattenPage(image);
-  Page view = std::move(flat.page);
-  Homography toView = photoToPage.then(flat.fromImage);
+  const Page photoPage = readPage(image.darkness, image.threshold());
+  const int width = image.darkness.width;
+  const int height = image.darkness.height;
+  Homography straight = straighten(photoPage.marks, photoPage.lattices, width, height);
+  // Makes room for the corners of the photo, which move apart when the sheet is flattened.
+  Rect area{0, 0, 0, 0};
+  for (const Point corner : {Point{0, 0}, Point{width + 0.0, 0}, Point{0, height + 0.0},
+                             Point{width + 0.0, height + 0.0}}) {
+    const Point moved = straight.apply(corner);
+    area.left = std::min(area.left, std::max(moved.x, -kLargestGrowth * width / 2));
+    area.right = std::max(area.right, std::min(moved.x, kLargestGrowth * width / 2));
+    area.top = std::min(area.top, std::max(moved.y, -kLargestGrowth * height / 2));
+    area.bottom = std::max(area.bottom, std::min(moved.y, kLargestGrowth * height / 2));
+  }
+  straight = straight.then(translation(-area.left, -area.top));
+  Page view = readPage(warp(image.darkness, straight.inverse(), static_cast<int>(area.width()),
+                            static_cast<int>(area.height())),
+                       photoPage.threshold);
+  Homography toView = photoToPage.then(straight);
   UprightSheet best;
   double evidence = 0;
   for (int turn = 0; turn < 4; ++turn) {

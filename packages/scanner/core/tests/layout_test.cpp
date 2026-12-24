@@ -42,10 +42,7 @@ LayoutFile makeTruth() {
     grid.columns.push_back(digits);
   }
   layout.numberGrids.push_back(grid);
-  SheetMarks marks{.questions = std::vector<QuestionMarks>(10), .numberGrids = {std::vector<std::vector<int>>(3)}};
-  marks.questions[2] = {.marked = {1, 3}, .struckOut = {0}};
-  marks.numberGrids[0][1] = {7};
-  return {.imageWidth = 1200, .imageHeight = 1600, .tags = {{"style", "bubbles"}}, .layout = layout, .marks = marks};
+  return {.imageWidth = 1200, .imageHeight = 1600, .tags = {{"style", "bubbles"}}, .layout = layout};
 }
 
 std::string errorOf(const std::string& text) {
@@ -59,7 +56,7 @@ std::string errorOf(const std::string& text) {
 }
 
 void testLayoutFile() {
-  for (LayoutFile file : {makeTruth(), LayoutFile{.imageWidth = 9, .imageHeight = 8, .tags = {{"kind", "a desk"}}, .layout = {}, .marks = {}}}) {
+  for (LayoutFile file : {makeTruth(), LayoutFile{.imageWidth = 9, .imageHeight = 8, .tags = {{"kind", "a desk"}}, .layout = {}}}) {
     std::ostringstream first;
     writeLayoutFile(first, file);
     std::istringstream input{first.str()};
@@ -68,7 +65,6 @@ void testLayoutFile() {
     writeLayoutFile(second, copy);
     check(first.str() == second.str(), "a layout file must survive writing and reading");
     check(copy.tags == file.tags, "tags must survive writing and reading");
-    check(copy.marks == file.marks, "marks must survive writing and reading");
     check(copy.layout.has_value() == file.layout.has_value(), "no-layout must survive writing and reading");
     if (file.layout) {
       check(scoreSheet(file, LayoutFound{*copy.layout}).outcome == Outcome::kRight, "the positions must survive");
@@ -81,8 +77,6 @@ void testLayoutFile() {
   check(errorOf(start + "option 1 1 2 1 2 2 1\n").starts_with("line 6:"), "a short option must name its line");
   check(errorOf(start + option + "option 1 1 2 1 2 2 1 2 3\n").starts_with("line 7:"), "a long option must name its line");
   check(errorOf(start + option + "bubble 1\n").starts_with("line 7:"), "an unknown word must name its line");
-  check(!errorOf("butir-layout 1\nimage 100 100\nmarked 1\n").empty(), "a mark needs a question");
-  check(!errorOf(start + option + "marked-digit 0 1\n").empty(), "a marked digit needs a number grid");
   check(!errorOf(start).empty(), "a question without options must be rejected");
   check(!errorOf(start + option + "no-layout\n").empty(), "no-layout with a question must be rejected");
   check(!errorOf(start + option + "number-grid 1\ndigit 1 1 2 1 2 2 1 2\n").empty(), "a short number grid must be rejected");

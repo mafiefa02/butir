@@ -1,8 +1,6 @@
 #pragma once
 
 #include "components.hpp"
-#include "geometry.hpp"
-#include "image.hpp"
 #include "lattice.hpp"
 #include "raster.hpp"
 
@@ -24,18 +22,6 @@ struct Page {
 };
 
 Page readPage(Raster<std::uint8_t> darkness, double threshold);
-
-// A page redrawn so that rows of marks are level and columns upright. Which side is up stays
-// unknown.
-struct FlatPage {
-  Page page;
-  Homography fromImage;
-};
-
-FlatPage flattenPage(const InkImage& image);
-
-// The same, when some rows and columns on the image are already known.
-FlatPage flattenPage(const InkImage& image, const std::vector<Chain>& known);
 
 // The same page after a quarter turn clockwise.
 Page turnPage(const Page& page);

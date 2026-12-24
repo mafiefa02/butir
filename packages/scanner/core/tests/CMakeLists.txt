@@ -1,4 +1,4 @@
-foreach(name scanner layout detection reading)
+foreach(name scanner layout detection)
   add_executable(${name}_test ${name}_test.cpp)
   target_link_libraries(${name}_test PRIVATE butir_scanner_tools)
   target_compile_options(${name}_test PRIVATE -Wall -Wextra -Werror)

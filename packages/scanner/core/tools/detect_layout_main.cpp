@@ -11,7 +11,7 @@ using namespace butir::tools;
 namespace {
 
 LayoutFile toFile(const ColorImage& photo, const Banner& banner, butir::scanner::Layout layout) {
-  LayoutFile file{.imageWidth = photo.width, .imageHeight = photo.height, .tags = {}, .layout = std::nullopt, .marks = {}};
+  LayoutFile file{.imageWidth = photo.width, .imageHeight = photo.height, .tags = {}, .layout = std::nullopt};
   file.tags[std::string{kScannerTag}] = banner.verdict == Verdict::kFound    ? "found"
                         : banner.verdict == Verdict::kUnsure ? "unsure"
                                                              : "not-found";
