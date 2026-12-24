@@ -9,7 +9,6 @@ set_target_properties(
   butir_scanner_core PROPERTIES CXX_EXTENSIONS OFF POSITION_INDEPENDENT_CODE ON
 )
 
-# The Android build adds this folder as a subdirectory and needs only the library.
 if(PROJECT_IS_TOP_LEVEL)
   target_compile_options(butir_scanner_core PRIVATE -Wall -Wextra -Werror)
 

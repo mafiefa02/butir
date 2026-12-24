@@ -13,4 +13,4 @@ public:
   std::string getCoreVersion() override;
 };
 
-} // namespace margelo::nitro::butirscanner
+}

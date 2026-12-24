@@ -6,4 +6,4 @@ namespace butir::scanner {
 
 std::string_view coreVersion() noexcept;
 
-} // namespace butir::scanner
+}

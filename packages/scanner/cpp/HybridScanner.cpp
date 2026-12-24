@@ -6,4 +6,4 @@ namespace margelo::nitro::butirscanner {
 
 std::string HybridScanner::getCoreVersion() { return std::string{butir::scanner::coreVersion()}; }
 
-} // namespace margelo::nitro::butirscanner
+}

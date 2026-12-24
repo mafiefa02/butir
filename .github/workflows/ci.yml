@@ -29,16 +29,18 @@ jobs:
         env:
           BEFORE: ${{ github.event.before }}
         # A pull request checks out GitHub's merge commit, whose first parent is the
-        # base branch. When the diff fails, the build runs.
+        # base branch.
         run: |
           base="HEAD^1"
           if [ "$GITHUB_EVENT_NAME" = push ]; then
             git fetch --quiet --depth=1 origin "$BEFORE" || true
             base="$BEFORE"
           fi
-          native=true
           if files="$(git diff --name-only --no-renames "$base" HEAD)"; then
+            native=true
             grep -qE '^(packages/scanner/|apps/mobile/(package\.json|app\.json|assets/)|pnpm-(lock|workspace)\.yaml$|\.github/(workflows/ci\.yml|scripts/|actions/))' <<< "$files" || native=false
+          else
+            native=true
           fi
           echo "native=$native" | tee -a "$GITHUB_OUTPUT"
 
@@ -121,8 +123,8 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
-      # Android may skip only when `changes` said that nothing native changed.
-      - env:
+      - name: Require every job, except Android when nothing native changed
+        env:
           RESULTS: ${{ toJSON(needs) }}
         run: |
           jq -r 'to_entries[] | "\(.key): \(.value.result)"' <<< "$RESULTS"
