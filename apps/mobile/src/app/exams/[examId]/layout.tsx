@@ -2,7 +2,7 @@ import { useAtomValue } from "@effect/atom-react";
 import * as Data from "effect/Data";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
 import { useRouter } from "expo-router";
-import { useCallback, useState } from "react";
+import { useState } from "react";
 import { Alert } from "react-native";
 
 import { SheetCamera } from "../../../camera/SheetCamera.tsx";
@@ -12,6 +12,7 @@ import { sheetLayoutAtom } from "../../../sheetLayout/atoms.ts";
 import { LayoutCheckScreen } from "../../../sheetLayout/LayoutCheckScreen.tsx";
 import { SavedLayoutScreen } from "../../../sheetLayout/SavedLayoutScreen.tsx";
 import { examResultsAtom } from "../../../storage/atoms.ts";
+import { discardCameraPhoto } from "../../../storage/expoPhotoFiles.ts";
 import { ActionButton } from "../../../ui/ActionButton.tsx";
 import { DarkHeader } from "../../../ui/DarkHeader.tsx";
 import { Loaded } from "../../../ui/Loaded.tsx";
@@ -32,7 +33,7 @@ function LayoutSteps({ results: { exam, scannedCount } }: { readonly results: Ex
   const [step, setStep] = useState<Step>(() =>
     exam.layout === null ? Step.Camera() : Step.Saved(),
   );
-  const openCamera = useCallback(() => setStep(Step.Camera()), []);
+  const openCamera = () => setStep(Step.Camera());
 
   const replace = () => {
     if (scannedCount === 0) {
@@ -75,10 +76,14 @@ function LayoutSteps({ results: { exam, scannedCount } }: { readonly results: Ex
         exam={exam}
         hasSheets={scannedCount > 0}
         photoPath={photoPath}
-        onRetake={openCamera}
-        onSaved={() =>
-          router.dismissTo({ pathname: "/exams/[examId]", params: { examId: exam.id } })
-        }
+        onRetake={() => {
+          discardCameraPhoto(photoPath);
+          openCamera();
+        }}
+        onSaved={() => {
+          discardCameraPhoto(photoPath);
+          router.dismissTo({ pathname: "/exams/[examId]", params: { examId: exam.id } });
+        }}
       />
     ),
   });

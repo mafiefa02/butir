@@ -135,7 +135,10 @@ export const useSheetView = ({
   const y = useSharedValue(start.y);
   const scale = useSharedValue(start.scale);
   const grip = useSharedValue<Grip | null>(null);
-  const viewBefore = useRef<View | null>(null);
+  /** The teacher has zoomed or moved the photo, so only they may move it back. */
+  const isMoved = useSharedValue(false);
+  /** What to go back to after a correction. Without a view, that is the whole photo. */
+  const returnTo = useRef<{ readonly view: View | null } | null>(null);
   const isEditing = openBox !== undefined;
   const smallest = start.scale;
   const { width, height } = area;
@@ -151,16 +154,20 @@ export const useSheetView = ({
     };
     const goTo = (view: View) => scheduleOnUI(move, view);
     if (openBox !== undefined) {
-      viewBefore.current ??= { x: x.get(), y: y.get(), scale: scale.get() };
+      returnTo.current ??= {
+        view: isMoved.get() ? { x: x.get(), y: y.get(), scale: scale.get() } : null,
+      };
       goTo(zoomedTo(openBox, { width, height }));
-      return;
+    } else if (returnTo.current !== null) {
+      const { view } = returnTo.current;
+      returnTo.current = null;
+      isMoved.set(view !== null);
+      goTo(view ?? fitted(photo, { width, height }));
+    } else if (!isMoved.get()) {
+      // The panel below has changed its height.
+      goTo(fitted(photo, { width, height }));
     }
-    // After a correction, the photo goes back to where the teacher was.
-    const before = viewBefore.current;
-    viewBefore.current = null;
-    const whole = fitted(photo, { width, height });
-    goTo(before !== null && before.scale > whole.scale * 1.05 ? before : whole);
-  }, [openBox, photo, width, height, x, y, scale]);
+  }, [openBox, photo, width, height, x, y, scale, isMoved]);
 
   const settle = (velocity: Point) => {
     "worklet";
@@ -193,6 +200,7 @@ export const useSheetView = ({
       const box = draggedBox.get();
       const held = grip.get();
       if (box === null || held === null || numberOfPointers > 1) {
+        isMoved.set(true);
         pull(x, changeX, limits(photo.width * scale.get(), width, isEditing));
         pull(y, changeY, limits(photo.height * scale.get(), height, isEditing));
         return;
@@ -224,6 +232,7 @@ export const useSheetView = ({
       x.set(focalX - ((focalX - x.get()) * after) / before);
       y.set(focalY - ((focalY - y.get()) * after) / before);
       scale.set(after);
+      isMoved.set(true);
     },
     onDeactivate: () => {
       "worklet";
@@ -231,6 +240,7 @@ export const useSheetView = ({
         settle({ x: 0, y: 0 });
         return;
       }
+      isMoved.set(false);
       scale.set(withTiming(start.scale, ZOOM));
       x.set(withTiming(start.x, ZOOM));
       y.set(withTiming(start.y, ZOOM));
