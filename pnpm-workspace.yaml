@@ -6,16 +6,28 @@ catalog:
   "@effect/atom-react": 4.2.1
   "@effect/sql-sqlite-node": 4.2.1
   "@effect/vitest": 4.2.1
+  "@react-native/metro-config": 0.88.2
   "@types/node": 24.12.4
   "@types/react": ~19.3.0
   effect: 4.2.1
   react: 19.3.0
+  react-dom: 19.3.0
   react-native: 0.88.2
+  react-native-gesture-handler: ~3.3.0
   react-native-nitro-modules: 0.37.2
+  react-native-reanimated: 4.7.1
+  react-native-worklets: 0.13.3
   vite: npm:@voidzero-dev/vite-plus-core@8.4.4001
   vite-plus: 1.11.1
 
+# All but the first are peers of Expo Router that nothing here lists. Without a pin, pnpm installs
+# newer versions than Expo SDK 58 supports.
 overrides:
   vite: "catalog:"
+  "@react-native/metro-config": "catalog:"
+  react-dom: "catalog:"
+  react-native-gesture-handler: "catalog:"
+  react-native-reanimated: "catalog:"
+  react-native-worklets: "catalog:"
 
 strictPeerDependencies: true

@@ -54,7 +54,11 @@ export class Classes extends Context.Service<
   {
     readonly list: Effect.Effect<ReadonlyArray<ClassSummary>, StorageFailure>;
     readonly get: (id: ClassId) => Effect.Effect<SchoolClass, ClassNotFound | StorageFailure>;
-    readonly create: (name: string) => Effect.Effect<ClassId, ClassNameTaken | StorageFailure>;
+    /** The students get the numbers 1, 2 and so on. */
+    readonly create: (newClass: {
+      readonly name: string;
+      readonly studentNames: ReadonlyArray<string>;
+    }) => Effect.Effect<ClassId, ClassNameTaken | StorageFailure>;
     /** Numbers go on from the highest one in the class. */
     readonly addStudents: (
       id: ClassId,
@@ -74,6 +78,19 @@ export class Classes extends Context.Service<
     Effect.gen(function* () {
       const sql = yield* SqlClient.SqlClient;
       const workspace = yield* Workspace;
+
+      const addStudents = Effect.fn("Classes.addStudents")(function* (
+        id: ClassId,
+        names: ReadonlyArray<string>,
+      ) {
+        yield* run(sql`
+          INSERT INTO students (workspace_id, class_id, number, name)
+          SELECT ${workspace.id}, ${id}, names.key + 1 + (
+              SELECT coalesce(max(number), 0) FROM students
+              WHERE workspace_id = ${workspace.id} AND class_id = ${id}),
+            names.value
+          FROM json_each(${encodeNames(names)}) AS names`);
+      });
 
       return {
         list: rowsOf(
@@ -120,27 +137,22 @@ export class Classes extends Context.Service<
           };
         }),
 
-        create: Effect.fn("Classes.create")(function* (name) {
-          const [created] = yield* rowsOf(
-            Schema.Struct({ id: ClassId }),
-            sql`
-              INSERT INTO classes (workspace_id, name) VALUES (${workspace.id}, ${name})
-              ON CONFLICT (workspace_id, name) DO NOTHING
-              RETURNING id`,
-          );
-          if (created === undefined) return yield* new ClassNameTaken();
-          return created.id;
+        create: Effect.fn("Classes.create")(function* ({ name, studentNames }) {
+          return yield* Effect.gen(function* () {
+            const [created] = yield* rowsOf(
+              Schema.Struct({ id: ClassId }),
+              sql`
+                INSERT INTO classes (workspace_id, name) VALUES (${workspace.id}, ${name})
+                ON CONFLICT (workspace_id, name) DO NOTHING
+                RETURNING id`,
+            );
+            if (created === undefined) return yield* new ClassNameTaken();
+            yield* addStudents(created.id, studentNames);
+            return created.id;
+          }).pipe(transactionsOn(sql));
         }),
 
-        addStudents: Effect.fn("Classes.addStudents")(function* (id, names) {
-          yield* run(sql`
-            INSERT INTO students (workspace_id, class_id, number, name)
-            SELECT ${workspace.id}, ${id}, names.key + 1 + (
-                SELECT coalesce(max(number), 0) FROM students
-                WHERE workspace_id = ${workspace.id} AND class_id = ${id}),
-              names.value
-            FROM json_each(${encodeNames(names)}) AS names`);
-        }),
+        addStudents,
 
         updateStudent: Effect.fn("Classes.updateStudent")(function* ({ id, number, name }) {
           yield* Effect.gen(function* () {

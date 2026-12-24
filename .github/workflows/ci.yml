@@ -14,7 +14,7 @@ concurrency:
 
 jobs:
   # The native builds are slow, so they run only when a file that can change the
-  # native app changes.
+  # native app, or what it shows when CI opens it, changes.
   changes:
     name: Changes
     runs-on: ubuntu-24.04
@@ -38,7 +38,7 @@ jobs:
           fi
           if files="$(git diff --name-only --no-renames "$base" HEAD)"; then
             native=true
-            grep -qE '^(packages/scanner/|apps/mobile/(package\.json|app\.json|assets/)|pnpm-(lock|workspace)\.yaml$|\.github/(workflows/ci\.yml|scripts/|actions/))' <<< "$files" || native=false
+            grep -qE '^(packages/scanner/|apps/mobile/(package\.json|app\.json|assets/|src/)|pnpm-(lock|workspace)\.yaml$|\.github/(workflows/ci\.yml|scripts/|actions/))' <<< "$files" || native=false
           else
             native=true
           fi
@@ -170,7 +170,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
-      - name: Require every job, except native builds when nothing native changed
+      - name: Require every job, except native builds when no app file changed
         env:
           RESULTS: ${{ toJSON(needs) }}
         run: |

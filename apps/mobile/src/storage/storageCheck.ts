@@ -26,8 +26,7 @@ export const storageCheckAtom = Atom.make(
     const classes = yield* Classes;
     const sheets = yield* Sheets;
     const examId = yield* exams.create({ name: "Check", questionCount: 1, optionCount: 2 });
-    const classId = yield* classes.create("Check");
-    yield* classes.addStudents(classId, ["Student Contoh"]);
+    const classId = yield* classes.create({ name: "Check", studentNames: ["Student Contoh"] });
     yield* exams.setClass({ examId, classId, sitsExam: true });
     const save = Effect.flatMap(exams.students(examId), (students) =>
       Effect.forEach(students, ({ id }) =>
