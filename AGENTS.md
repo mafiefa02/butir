@@ -6,22 +6,49 @@ Read [docs/prd.md](docs/prd.md) before you plan or build a feature. It is in Ind
 
 ## Stack
 
-Butir runs on Android and iPhone from one Expo codebase. No app code exists yet.
+Butir runs on Android and iPhone from one Expo codebase.
 
-| Part              | Choice                               |
-| ----------------- | ------------------------------------ |
-| App               | Expo with TypeScript                 |
-| Standard controls | Expo UI                              |
-| Camera            | VisionCamera v5                      |
-| Scanner           | C++, connected through Nitro Modules |
-| Data on the phone | SQLite                               |
-| Server            | Go and Postgres                      |
+| Part                   | Choice                                                 |
+| ---------------------- | ------------------------------------------------------ |
+| App                    | Expo SDK 58 and React, with TypeScript                 |
+| Logic, data and errors | Effect, connected to screens with `@effect/atom-react` |
+| Standard controls      | Expo UI                                                |
+| Camera                 | VisionCamera v5                                        |
+| Scanner                | C++, connected through Nitro Modules                   |
+| Data on the phone      | SQLite                                                 |
+| Server                 | Effect and Postgres                                    |
 
+Expo UI, VisionCamera, SQLite and the server are chosen but not added yet. Add each one with the first feature that needs it.
+
+- Do not use Effect UI for screens. It draws native views without React, so Expo UI, VisionCamera's camera view and Reanimated do not work inside it.
 - Build the scanner before any other screen. It must pass "Tahap 1: uji teknis" in the PRD on real Android phones and an iPhone.
 - If the camera is the part that fails the test, replace only the camera with native code. Keep the C++ scanner.
 - Keep the C++ scanner free of phone APIs, so that it can also run on a computer against test images.
 - Scanning, scoring and item analysis work offline.
 - The scanner always reads from a saved sheet layout. Butir makes the layout for its own sheets. For a school's sheet, the phone detects the layout from the first scan, and the teacher corrects and confirms it.
+
+## Code
+
+| Folder                        | Contents                                                    |
+| ----------------------------- | ----------------------------------------------------------- |
+| `apps/mobile`                 | The Expo app                                                |
+| `packages/scanner/core`       | The scanner in plain C++, with tests that run on a computer |
+| `packages/scanner` (the rest) | The Nitro module that connects the core to the app          |
+
+Run these from the root before you push. CI runs the same commands.
+
+| Command                                  | What it does                                                                   |
+| ---------------------------------------- | ------------------------------------------------------------------------------ |
+| `pnpm fix`                               | Formats the code, fixes what it can, and reports lint and type errors          |
+| `pnpm test`                              | Runs the TypeScript tests                                                      |
+| `pnpm knip`                              | Finds unused files, exports and dependencies                                   |
+| `pnpm --filter @butir/scanner core:test` | Builds and tests the C++ core                                                  |
+| `pnpm --filter @butir/scanner generate`  | Updates the Nitro files after you change a `.nitro.ts` file. Commit the result |
+
+- Before you write Effect code, read `apps/mobile/node_modules/effect/AGENTS.md`. Effect 4 differs from older versions.
+- CI builds the Android app and opens it in an emulator when a native file changes. The iPhone build is slow and costly, so add the `ios` label to a pull request that changes native code.
+- Never edit `packages/scanner/nitrogen/generated`, or commit `apps/mobile/ios` or `apps/mobile/android`. Tools generate them.
+- A lint rule is an error or it is off. If you must suppress one, write the reason after `--` in the same comment.
 
 ## Rules that must never break
 
