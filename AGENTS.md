@@ -1,10 +1,10 @@
 # Butir
 
-Butir is a phone-first web app that scans multiple-choice answer sheets, grades them, and helps teachers fix weak questions. Butir is a working name.
+Butir is an app, used from a phone, that scans multiple-choice answer sheets, grades them, and helps teachers fix weak questions. Butir is a working name.
 
 Read [docs/prd.md](docs/prd.md) before you plan or build a feature. It is in Indonesian and is the source of truth for scope, formulas and thresholds. Items marked **(asumsi)** are unproven. If the code needs to differ from the PRD, raise it and update the PRD in the same change.
 
-The tech stack is not chosen yet.
+The platform and tech stack are not chosen yet. Do not assume either.
 
 ## Rules that must never break
 
