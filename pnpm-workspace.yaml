@@ -6,7 +6,11 @@ catalog:
   "@effect/atom-react": 4.2.1
   "@effect/vitest": 4.2.1
   "@types/node": 24.12.4
+  "@types/react": ~19.3.0
   effect: 4.2.1
+  react: 19.3.0
+  react-native: 0.88.2
+  react-native-nitro-modules: 0.37.2
   vite: npm:@voidzero-dev/vite-plus-core@8.4.4001
   vite-plus: 1.11.1
 

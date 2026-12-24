@@ -1,0 +1,21 @@
+{
+  "name": "@butir/scanner",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "types": "./src/Scanner.nitro.ts",
+  "scripts": {
+    "generate": "nitrogen",
+    "core:build": "cmake -S core -B build && cmake --build build",
+    "core:test": "pnpm run core:build && ctest --test-dir build --output-on-failure"
+  },
+  "devDependencies": {
+    "nitrogen": "0.37.2",
+    "react": "catalog:",
+    "react-native": "catalog:",
+    "react-native-nitro-modules": "catalog:"
+  },
+  "peerDependencies": {
+    "react-native-nitro-modules": "*"
+  }
+}
