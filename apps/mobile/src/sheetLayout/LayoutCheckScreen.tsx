@@ -16,6 +16,7 @@ import { useSharedValue } from "react-native-reanimated";
 import type { Box } from "../scanner/LayoutDetection.ts";
 import { detectLayoutAtom } from "../scanner/atoms.ts";
 import type { SavedExam } from "../storage/Exams.ts";
+import { fileUri } from "../storage/fileUri.ts";
 import { DarkHeader } from "../ui/DarkHeader.tsx";
 import { HeaderButtons } from "../ui/HeaderButtons.tsx";
 import { WideButton } from "../ui/WideButton.tsx";
@@ -223,7 +224,7 @@ export function LayoutCheckScreen({
   const [check, dispatch] = useReducer(layoutCheckReducer, DETECTING);
   const detectLayout = useAtomSet(detectLayoutAtom, { mode: "promiseExit" });
   const saveLayout = useAtomSet(confirmLayoutAtom, { mode: "promiseExit" });
-  const photo = useSheetPhoto(`file://${encodeURI(photoPath)}`);
+  const photo = useSheetPhoto(fileUri(photoPath));
   const { area, onScreenLayout, onPanelLayout } = useFreeArea();
   const openBox = useSharedValue<Box | null>(null);
 

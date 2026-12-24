@@ -18,7 +18,8 @@ export const doubtText: Record<Doubt, string> = {
 export const reasonText: Record<NoLayoutReason, string> = {
   "photo-too-small": "The photo is too small to read.",
   "photo-unclear": "The photo is too dark or too blurry. Hold still, in better light.",
-  "no-answer-grid": "No answers were found. Get the whole sheet in the photo, on a flat surface.",
+  "no-answer-grid":
+    "No answers were found. Lay the sheet flat, and get all of it in a sharp photo.",
 };
 
 export const problemText: Record<CountProblem, string> = {

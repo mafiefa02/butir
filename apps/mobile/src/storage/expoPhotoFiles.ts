@@ -3,6 +3,7 @@ import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import { Directory, File, Paths } from "expo-file-system";
 
+import { fileUri } from "./fileUri.ts";
 import { PhotoFailure, PhotoFiles } from "./PhotoFiles.ts";
 
 const photosFolder = () => new Directory(Paths.document, "photos");
@@ -29,9 +30,7 @@ export const expoPhotoFilesLayer = Layer.succeed(
       yield* Effect.tryPromise({
         try: () => {
           new Directory(photosFolder(), examId).create({ intermediates: true, idempotent: true });
-          return new File(`file://${encodeURI(photoPath)}`).copy(
-            new File(photosFolder(), storedPath),
-          );
+          return new File(fileUri(photoPath)).copy(new File(photosFolder(), storedPath));
         },
         catch: catchFailure,
       });
