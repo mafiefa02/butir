@@ -7,12 +7,50 @@ import { OptionIndex } from "../analysis/index.ts";
 import { Classes } from "./Classes.ts";
 import { Exams } from "./Exams.ts";
 import { AttendanceNumber, type Reading } from "./model.ts";
+import { PhotoFailure, PhotoFiles } from "./PhotoFiles.ts";
 import { repositoriesLayer } from "./repositories.ts";
 
 /** A real SQLite database in memory, new for each test. */
 export const databaseLayer = SqliteClient.layer({ filename: ":memory:" });
 
-export const storageLayer = repositoriesLayer.pipe(Layer.provideMerge(databaseLayer));
+/** Stands in for the phone's files. `stored` holds the path of each photo that exists. */
+export const photoFilesLayer = (stored: Set<string>) => {
+  let kept = 0;
+  return Layer.succeed(
+    PhotoFiles,
+    PhotoFiles.of({
+      keep: Effect.fnUntraced(function* (examId) {
+        kept += 1;
+        const path = `${examId}/${kept}.jpg`;
+        stored.add(path);
+        return yield* Effect.succeed(path);
+      }),
+      remove: Effect.fnUntraced(function* (path) {
+        yield* Effect.sync(() => stored.delete(path));
+      }),
+      removeExam: Effect.fnUntraced(function* (examId) {
+        yield* Effect.sync(() => {
+          for (const path of stored) if (path.startsWith(`${examId}/`)) stored.delete(path);
+        });
+      }),
+    }),
+  );
+};
+
+/** A phone that refuses to delete a file. */
+export const lockedPhotoFilesLayer = Layer.succeed(
+  PhotoFiles,
+  PhotoFiles.of({
+    keep: () => new PhotoFailure({ cause: "locked" }),
+    remove: () => new PhotoFailure({ cause: "locked" }),
+    removeExam: () => new PhotoFailure({ cause: "locked" }),
+  }),
+);
+
+export const storageWith = (photoFiles: Layer.Layer<PhotoFiles>) =>
+  repositoriesLayer.pipe(Layer.provideMerge(photoFiles), Layer.provideMerge(databaseLayer));
+
+export const storageLayer = storageWith(photoFilesLayer(new Set()));
 
 const LETTERS = "ABCDEFGH";
 

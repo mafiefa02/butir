@@ -5,11 +5,13 @@ import * as Reactivity from "effect/reactivity/Reactivity";
 
 import { Classes } from "./Classes.ts";
 import { Exams } from "./Exams.ts";
+import { expoPhotoFilesLayer } from "./expoPhotoFiles.ts";
 import { expoSqliteLayer } from "./expoSqliteClient.ts";
 import { repositoriesLayer } from "./repositories.ts";
 import { Sheets } from "./Sheets.ts";
 
 const checkLayer = repositoriesLayer.pipe(
+  Layer.provide(expoPhotoFilesLayer),
   Layer.provide(expoSqliteLayer(":memory:")),
   Layer.provide(Reactivity.layer),
 );

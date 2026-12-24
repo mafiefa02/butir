@@ -5,16 +5,28 @@ import * as Schema from "effect/Schema";
 import * as SqlClient from "effect/sql/SqlClient";
 
 import { Classes, ClassNameTaken, NumberTaken } from "./Classes.ts";
-import { ClassHasSheets, ExamNotFound, Exams, KeyDoesNotFit, StudentHasSheet } from "./Exams.ts";
+import {
+  ClassHasSheets,
+  ExamHasSheets,
+  ExamNotFound,
+  Exams,
+  KeyDoesNotFit,
+  LayoutDoesNotFit,
+  StudentHasSheet,
+} from "./Exams.ts";
+import { PhotoFiles } from "./PhotoFiles.ts";
 import { SaveResult, SheetDoesNotFit, Sheets, StudentNotInExam } from "./Sheets.ts";
 import { StorageFailure } from "./statements.ts";
 import {
   attendanceNumber,
   databaseLayer,
+  lockedPhotoFilesLayer,
   makeExam,
   options,
+  photoFilesLayer,
   readings,
   storageLayer,
+  storageWith,
 } from "./testStorage.ts";
 import { Workspace } from "./Workspace.ts";
 
@@ -263,7 +275,84 @@ it.effect("returns the saved layout as it was", () =>
     const { examId } = yield* makeExam({ questionCount: 1, names: [] });
     expect((yield* exams.get(examId)).layout).toBeNull();
     const layout = { version: 1, content: { questions: [{ x: 0.5 }] } };
-    yield* exams.saveLayout(examId, layout);
+    yield* exams.saveLayout({ examId, layout, optionCounts: [4], resizeExam: false });
     expect((yield* exams.get(examId)).layout).toEqual(layout);
   }).pipe(Effect.provide(storageLayer)),
+);
+
+it.effect("changes the exam's numbers to those of the layout only when the teacher says so", () =>
+  Effect.gen(function* () {
+    const exams = yield* Exams;
+    const { examId } = yield* makeExam({ questionCount: 3, names: [] });
+    yield* exams.saveKey(examId, options("ADB"));
+    const resizeTo = (optionCounts: ReadonlyArray<number>, resizeExam: boolean) =>
+      exams.saveLayout({ examId, layout: { version: 1, content: {} }, optionCounts, resizeExam });
+
+    expect(yield* Effect.flip(resizeTo([3, 3], false))).toBeInstanceOf(LayoutDoesNotFit);
+    expect((yield* exams.get(examId)).layout).toBeNull();
+
+    const keyOf = Effect.map(exams.get(examId), ({ questions }) =>
+      questions.map(({ optionCount, correctOption }) => [optionCount, correctOption]),
+    );
+    // D no longer exists, and neither does the third question.
+    yield* resizeTo([3, 3], true);
+    expect(yield* keyOf).toEqual([
+      [3, 0],
+      [3, null],
+    ]);
+    yield* resizeTo([5, 5, 5], true);
+    expect(yield* keyOf).toEqual([
+      [5, 0],
+      [5, null],
+      [5, null],
+    ]);
+  }).pipe(Effect.provide(storageLayer)),
+);
+
+it.effect("keeps the exam's numbers once a sheet was read with them", () =>
+  Effect.gen(function* () {
+    const exams = yield* Exams;
+    const sheets = yield* Sheets;
+    const { examId, studentIds } = yield* makeExam({ questionCount: 1, names: ["Ani Contoh"] });
+    yield* sheets.save({
+      examId,
+      studentId: only(studentIds),
+      readings: readings("A"),
+      photoPath,
+    });
+    const layout = { version: 1, content: {} };
+    const save = (optionCounts: ReadonlyArray<number>) =>
+      exams.saveLayout({ examId, layout, optionCounts, resizeExam: true });
+
+    expect(yield* Effect.flip(save([4, 4]))).toBeInstanceOf(ExamHasSheets);
+    expect((yield* exams.get(examId)).questions).toHaveLength(1);
+    // A retake with the same numbers is fine.
+    yield* save([4]);
+    expect((yield* exams.get(examId)).layout).toEqual(layout);
+  }).pipe(Effect.provide(storageLayer)),
+);
+
+it.effect("deletes an exam's photos with it, and no others", () => {
+  const stored = new Set<string>();
+  return Effect.gen(function* () {
+    const exams = yield* Exams;
+    const photos = yield* PhotoFiles;
+    const exam = { name: "Science", questionCount: 1, optionCount: 4 };
+    const deleted = yield* exams.create(exam);
+    const kept = yield* exams.create(exam);
+    yield* photos.keep(deleted, photoPath);
+    const other = yield* photos.keep(kept, photoPath);
+
+    yield* exams.remove(deleted);
+    expect([...stored]).toEqual([other]);
+  }).pipe(Effect.provide(storageWith(photoFilesLayer(stored))));
+});
+
+it.effect("keeps the exam when its photos cannot be deleted, so the teacher can try again", () =>
+  Effect.gen(function* () {
+    const exams = yield* Exams;
+    const { examId } = yield* makeExam({ questionCount: 1, names: [] });
+    expect(yield* Effect.flip(exams.remove(examId))).toBeInstanceOf(StorageFailure);
+    expect((yield* exams.get(examId)).id).toBe(examId);
+  }).pipe(Effect.provide(storageWith(lockedPhotoFilesLayer))),
 );

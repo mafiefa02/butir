@@ -19,3 +19,7 @@ export const sampleLayoutAtom = scannerRuntime.atom(
     return yield* scanner.detectLayout(photoPath);
   }),
 );
+
+export const detectLayoutAtom = scannerRuntime.fn((photoPath: string) =>
+  Effect.flatMap(Scanner, (scanner) => scanner.detectLayout(photoPath)),
+);
