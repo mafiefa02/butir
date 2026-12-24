@@ -13,7 +13,7 @@ import {
   withDecay,
   withTiming,
 } from "react-native-reanimated";
-import { scheduleOnRN } from "react-native-worklets";
+import { scheduleOnRN, scheduleOnUI } from "react-native-worklets";
 
 import type { Box, Point } from "../scanner/LayoutDetection.ts";
 import { EASE_IN_OUT } from "../ui/motion.ts";
@@ -141,11 +141,15 @@ export const useSheetView = ({
   const { width, height } = area;
 
   useEffect(() => {
-    const goTo = (view: View) => {
+    // The three must start in the same frame. Set from here, they can start in different ones, and
+    // the photo then swings to the side on its way.
+    const move = (view: View) => {
+      "worklet";
       x.set(withTiming(view.x, ZOOM));
       y.set(withTiming(view.y, ZOOM));
       scale.set(withTiming(view.scale, ZOOM));
     };
+    const goTo = (view: View) => scheduleOnUI(move, view);
     if (openBox !== undefined) {
       viewBefore.current ??= { x: x.get(), y: y.get(), scale: scale.get() };
       goTo(zoomedTo(openBox, { width, height }));
