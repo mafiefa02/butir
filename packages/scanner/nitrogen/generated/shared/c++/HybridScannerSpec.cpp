@@ -15,6 +15,7 @@ namespace margelo::nitro::butirscanner {
     // load custom methods/properties
     registerHybrids(this, [](Prototype& prototype) {
       prototype.registerHybridGetter("coreVersion", &HybridScannerSpec::getCoreVersion);
+      prototype.registerHybridMethod("detectLayout", &HybridScannerSpec::detectLayout);
     });
   }
 

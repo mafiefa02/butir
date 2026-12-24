@@ -13,9 +13,19 @@
 #error NitroModules cannot be found! Are you sure you installed NitroModules properly?
 #endif
 
-
+// Forward declaration of `LayoutFound` to properly resolve imports.
+namespace margelo::nitro::butirscanner { struct LayoutFound; }
+// Forward declaration of `LayoutUnsure` to properly resolve imports.
+namespace margelo::nitro::butirscanner { struct LayoutUnsure; }
+// Forward declaration of `LayoutNotFound` to properly resolve imports.
+namespace margelo::nitro::butirscanner { struct LayoutNotFound; }
 
 #include <string>
+#include "LayoutFound.hpp"
+#include "LayoutUnsure.hpp"
+#include "LayoutNotFound.hpp"
+#include <variant>
+#include <NitroModules/Promise.hpp>
 
 namespace margelo::nitro::butirscanner {
 
@@ -48,7 +58,7 @@ namespace margelo::nitro::butirscanner {
 
     public:
       // Methods
-      
+      virtual std::shared_ptr<Promise<std::variant<LayoutFound, LayoutUnsure, LayoutNotFound>>> detectLayout(const std::string& photoPath) = 0;
 
     protected:
       // Hybrid Setup

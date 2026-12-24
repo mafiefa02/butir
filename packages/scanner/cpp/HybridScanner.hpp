@@ -2,7 +2,9 @@
 
 #include "HybridScannerSpec.hpp"
 
+#include <memory>
 #include <string>
+#include <variant>
 
 namespace margelo::nitro::butirscanner {
 
@@ -11,6 +13,8 @@ public:
   HybridScanner() : HybridObject(TAG) {}
 
   std::string getCoreVersion() override;
+  std::shared_ptr<Promise<std::variant<LayoutFound, LayoutUnsure, LayoutNotFound>>>
+  detectLayout(const std::string& photoPath) override;
 };
 
 }

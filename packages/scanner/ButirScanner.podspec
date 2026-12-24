@@ -14,7 +14,7 @@ Pod::Spec.new do |s|
   s.source_files = 'cpp/**/*.{cpp,hpp}', 'core/{include,src}/**/*.{cpp,hpp}'
   s.public_header_files = []
   s.pod_target_xcconfig = {
-    'HEADER_SEARCH_PATHS' => '$(inherited) "${PODS_TARGET_SRCROOT}/core/include"',
+    'HEADER_SEARCH_PATHS' => '$(inherited) "${PODS_TARGET_SRCROOT}/core/include" "${PODS_TARGET_SRCROOT}/vendor"',
   }
 
   load 'nitrogen/generated/ios/ButirScanner+autolinking.rb'
