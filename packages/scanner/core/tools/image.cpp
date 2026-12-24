@@ -1,5 +1,7 @@
 #include "image.hpp"
 
+#include "photo_file.hpp"
+
 #include <stdexcept>
 #include <utility>
 
@@ -24,9 +26,7 @@ ColorImage::ColorImage(int width, int height, std::vector<std::uint8_t> pixels)
 GrayImage toGray(const ColorImage& image) {
   GrayImage gray{image.width, image.height, std::vector<std::uint8_t>(image.pixels.size() / 3)};
   for (std::size_t i = 0; i < gray.pixels.size(); ++i) {
-    const std::uint8_t* color = &image.pixels[3 * i];
-    gray.pixels[i] =
-        static_cast<std::uint8_t>((77 * color[0] + 150 * color[1] + 29 * color[2] + 128) >> 8);
+    gray.pixels[i] = bridge::grayOf(&image.pixels[3 * i]);
   }
   return gray;
 }

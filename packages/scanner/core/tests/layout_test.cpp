@@ -119,6 +119,21 @@ void testOrientation() {
   }
 }
 
+void testUnreadablePhotos() {
+  const auto isRejected = [](const std::vector<std::uint8_t>& bytes) {
+    try {
+      decodeImage(bytes);
+      return false;
+    } catch (const std::runtime_error&) {
+      return true;
+    }
+  };
+  const std::vector<std::uint8_t> jpeg = makeJpeg(1);
+  check(isRejected({}), "an empty file must be rejected");
+  check(isRejected({jpeg.begin(), jpeg.begin() + 60}), "a JPEG that ends in its header must be rejected");
+  check(isRejected({0, 0, 0, 24, 'f', 't', 'y', 'p', 'h', 'e', 'i', 'c'}), "a HEIC must be rejected");
+}
+
 void testScore() {
   const LayoutFile truth = makeTruth();
   const Layout right = *truth.layout;
@@ -180,6 +195,7 @@ void testScore() {
 int main() {
   testLayoutFile();
   testOrientation();
+  testUnreadablePhotos();
   testScore();
   return failures == 0 ? 0 : 1;
 }
