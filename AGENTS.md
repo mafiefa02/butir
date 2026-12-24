@@ -23,11 +23,14 @@ Butir runs on Android and iPhone from one Expo codebase. All text in the app is 
 Expo UI, VisionCamera, SQLite and the server are chosen but not added yet. Add each one with the first feature that needs it.
 
 - Do not use Effect UI for screens. It draws native views without React, so Expo UI, VisionCamera's camera view and Reanimated do not work inside it.
-- Build the scanner before any other screen. It must pass "Stage 1: technical test" in the PRD on real Android phones and an iPhone.
+- Build the scanner first, then the app. The scanner must reach the targets of "Stage 1: technical test" in the PRD on made-up sheets before a screen depends on it.
+- The test on real phones and real paper runs before the pilot. Until it passes, nobody uses the app for grades that count.
 - If the camera is the part that fails the test, replace only the camera with native code. Keep the C++ scanner.
 - Keep the C++ scanner free of phone APIs, so that it can also run on a computer against test images.
 - Scanning, scoring and item analysis work offline.
-- The scanner always reads from a saved sheet layout. Butir makes the layout for its own sheets. For a school's sheet, the phone detects the layout from the first scan, and the teacher corrects and confirms it.
+- Butir prints no answer sheet of its own. It reads the sheets that schools already use.
+- The scanner always reads from a saved sheet layout. The phone detects the layout from the first scan, and the teacher corrects and confirms it.
+- A sheet carries no exam code, so the teacher picks the exam before scanning.
 
 ## Code
 
@@ -66,7 +69,7 @@ Run these from the root before you push. CI runs the same commands.
 6. **AI never sees per-student data.** It receives only question text, the answer key, the indicator and combined statistics. The only exceptions are rules 8 and 9.
 7. **A key change recalculates everything.** Scores and item analysis are redone, and the teacher sees whose score changed.
 8. **Essay answers are used, not kept.** If essay scoring is built, the phone uploads only the cropped answer boxes, without names or codes sent to the AI. The server uses them for scoring only and never stores them, including in logs and backups. The teacher approves every score.
-9. **Layout photos are used, not kept.** If the phone cannot detect a layout, the teacher can send one full sheet photo to cloud AI, with the student's identity visible. The server uses it only to detect the layout and never stores it, including in logs and backups. Build this only if the stage 1 test shows that detection on the phone is not enough.
+9. **Layout photos are used, not kept.** If the phone cannot detect a layout, the teacher can send one full sheet photo to cloud AI, with the student's identity visible. The server uses it only to detect the layout and never stores it, including in logs and backups. Build this only if tests show that detection on the phone is not enough.
 
 ## Before real student data
 
