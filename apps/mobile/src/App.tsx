@@ -6,6 +6,8 @@ import { SafeAreaProvider, SafeAreaView } from "react-native-safe-area-context";
 
 import { sampleLayoutAtom, scannerCoreVersionAtom } from "./scanner/atoms.ts";
 import { LayoutDetection } from "./scanner/LayoutDetection.ts";
+import { SaveResult } from "./storage/Sheets.ts";
+import { storageCheckAtom } from "./storage/storageCheck.ts";
 
 export function App() {
   const scheme = useColorScheme() === "dark" ? dark : light;
@@ -25,6 +27,15 @@ export function App() {
       }),
   });
 
+  const storageStatus = AsyncResult.match(useAtomValue(storageCheckAtom), {
+    onInitial: () => "Storage check: running",
+    onFailure: () => "Storage check: failed",
+    onSuccess: ({ value: { first, second } }) =>
+      first.every(SaveResult.$is("Saved")) && second.every(SaveResult.$is("AlreadyScanned"))
+        ? "Storage check: a sheet counts once"
+        : "Storage check: failed",
+  });
+
   return (
     <SafeAreaProvider>
       <SafeAreaView style={[styles.screen, scheme.screen]}>
@@ -33,6 +44,7 @@ export function App() {
         </Text>
         <Text style={[styles.status, scheme.text]}>{scannerStatus}</Text>
         <Text style={[styles.status, scheme.text]}>{layoutStatus}</Text>
+        <Text style={[styles.status, scheme.text]}>{storageStatus}</Text>
       </SafeAreaView>
       <StatusBar style="auto" />
     </SafeAreaProvider>

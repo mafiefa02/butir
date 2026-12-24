@@ -4,6 +4,7 @@ packages:
 
 catalog:
   "@effect/atom-react": 4.2.1
+  "@effect/sql-sqlite-node": 4.2.1
   "@effect/vitest": 4.2.1
   "@types/node": 24.12.4
   "@types/react": ~19.3.0
