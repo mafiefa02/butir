@@ -15,6 +15,7 @@ import {
   studentCode,
   StudentId,
 } from "./model.ts";
+import { PhotoFiles } from "./PhotoFiles.ts";
 import {
   rowsOf,
   run,
@@ -36,6 +37,15 @@ export class StudentHasSheet extends Schema.TaggedError<StudentHasSheet>()("Stud
 
 /** The key has another number of questions, or an option that the question does not have. */
 export class KeyDoesNotFit extends Schema.TaggedError<KeyDoesNotFit>()("KeyDoesNotFit", {}) {}
+
+/** The layout has other numbers of questions or options than the exam. */
+export class LayoutDoesNotFit extends Schema.TaggedError<LayoutDoesNotFit>()(
+  "LayoutDoesNotFit",
+  {},
+) {}
+
+/** Answers were read with the exam's current numbers of questions and options. */
+export class ExamHasSheets extends Schema.TaggedError<ExamHasSheets>()("ExamHasSheets", {}) {}
 
 export interface ExamSummary {
   readonly id: ExamId;
@@ -85,6 +95,7 @@ const StudentRow = Schema.Struct({
 const encodeKey = Schema.encodeSync(
   Schema.fromJsonString(Schema.Array(Schema.NullOr(OptionIndex))),
 );
+const encodeCounts = Schema.encodeSync(Schema.fromJsonString(Schema.Array(Schema.Int)));
 const encodeLayout = Schema.encodeEffect(Schema.fromJsonString(SavedLayout));
 
 export class Exams extends Context.Service<
@@ -105,7 +116,17 @@ export class Exams extends Context.Service<
       id: ExamId,
       correctOptions: ReadonlyArray<OptionIndex | null>,
     ) => Effect.Effect<void, KeyDoesNotFit | StorageFailure>;
-    readonly saveLayout: (id: ExamId, layout: SavedLayout) => Effect.Effect<void, StorageFailure>;
+    /**
+     * Refuses a layout with other numbers than the exam, unless `resizeExam` says that the teacher
+     * wants the numbers of the sheet. Then the key loses the answers that no longer exist.
+     */
+    readonly saveLayout: (change: {
+      readonly examId: ExamId;
+      readonly layout: SavedLayout;
+      /** The number of options of each question, in sheet order. */
+      readonly optionCounts: ReadonlyArray<number>;
+      readonly resizeExam: boolean;
+    }) => Effect.Effect<void, LayoutDoesNotFit | ExamHasSheets | StorageFailure>;
     readonly setClass: (choice: {
       readonly examId: ExamId;
       readonly classId: ClassId;
@@ -116,6 +137,7 @@ export class Exams extends Context.Service<
       readonly studentId: StudentId;
       readonly absent: boolean;
     }) => Effect.Effect<void, StudentHasSheet | StorageFailure>;
+    /** Deletes the exam's photos too. */
     readonly remove: (id: ExamId) => Effect.Effect<void, StorageFailure>;
   }
 >()("@butir/mobile/storage/Exams") {
@@ -124,6 +146,7 @@ export class Exams extends Context.Service<
     Effect.gen(function* () {
       const sql = yield* SqlClient.SqlClient;
       const workspace = yield* Workspace;
+      const photos = yield* PhotoFiles;
       const transaction = transactionsOn(sql);
 
       const questions = (id: ExamId) =>
@@ -136,6 +159,28 @@ export class Exams extends Context.Service<
             WHERE workspace_id = ${workspace.id} AND exam_id = ${id}
             ORDER BY position`,
         );
+
+      const resize = Effect.fnUntraced(function* (id: ExamId, optionCounts: ReadonlyArray<number>) {
+        const sheets = yield* rowsOf(
+          Schema.Unknown,
+          sql`
+            SELECT 1 FROM sheets
+            WHERE workspace_id = ${workspace.id} AND exam_id = ${id} LIMIT 1`,
+        );
+        if (sheets.length > 0) return yield* new ExamHasSheets();
+        yield* run(sql`
+          DELETE FROM exam_questions
+          WHERE workspace_id = ${workspace.id} AND exam_id = ${id}
+            AND position >= ${optionCounts.length}`);
+        return yield* run(sql`
+          INSERT INTO exam_questions (workspace_id, exam_id, position, option_count)
+          SELECT ${workspace.id}, ${id}, key, value FROM json_each(${encodeCounts(optionCounts)})
+          WHERE true
+          ON CONFLICT (workspace_id, exam_id, position) DO UPDATE SET
+            option_count = excluded.option_count,
+            correct_option = CASE
+              WHEN correct_option < excluded.option_count THEN correct_option END`);
+      });
 
       return {
         list: rowsOf(
@@ -251,11 +296,30 @@ export class Exams extends Context.Service<
           );
         }),
 
-        saveLayout: Effect.fn("Exams.saveLayout")(function* (id, layout) {
+        saveLayout: Effect.fn("Exams.saveLayout")(function* ({
+          examId,
+          layout,
+          optionCounts,
+          resizeExam,
+        }) {
           const encoded = yield* encodeLayout(layout).pipe(Effect.mapError(toStorageFailure));
-          yield* run(sql`
-            UPDATE exams SET layout = ${encoded}
-            WHERE workspace_id = ${workspace.id} AND id = ${id}`);
+          yield* transaction(
+            Effect.gen(function* () {
+              const current = yield* questions(examId);
+              const fits =
+                current.length === optionCounts.length &&
+                current.every(
+                  ({ optionCount }, position) => optionCount === optionCounts[position],
+                );
+              if (!fits) {
+                if (!resizeExam) return yield* new LayoutDoesNotFit();
+                yield* resize(examId, optionCounts);
+              }
+              return yield* run(sql`
+                UPDATE exams SET layout = ${encoded}
+                WHERE workspace_id = ${workspace.id} AND id = ${examId}`);
+            }),
+          );
         }),
 
         setClass: Effect.fn("Exams.setClass")(function* ({ examId, classId, sitsExam }) {
@@ -315,7 +379,21 @@ export class Exams extends Context.Service<
         }),
 
         remove: Effect.fn("Exams.remove")(function* (id) {
-          yield* run(sql`DELETE FROM exams WHERE workspace_id = ${workspace.id} AND id = ${id}`);
+          // The photos go before the transaction ends. If that fails, the exam stays, so that the
+          // teacher can delete it again and no photo of a student is left behind.
+          yield* transaction(
+            Effect.gen(function* () {
+              const deleted = yield* rowsOf(
+                Schema.Unknown,
+                sql`
+                  DELETE FROM exams WHERE workspace_id = ${workspace.id} AND id = ${id}
+                  RETURNING id`,
+              );
+              if (deleted.length > 0) {
+                yield* photos.removeExam(id).pipe(Effect.mapError(toStorageFailure));
+              }
+            }),
+          );
         }),
       };
     }),

@@ -11,8 +11,8 @@ interface HeaderButton {
 }
 
 interface HeaderButtonsProps {
-  /** The main button of the screen. */
-  readonly action: HeaderButton;
+  /** The main button of the screen, unless that is at the bottom. */
+  readonly action?: HeaderButton;
   /** Set on a button that saves, so that it stands out. */
   readonly isDone?: boolean;
   readonly cancel?: HeaderButton;
@@ -43,15 +43,17 @@ function IosHeaderButtons({ action, isDone = false, cancel, secondary }: HeaderB
           </Stack.Toolbar.Button>
         </Stack.Toolbar>
       )}
-      <Stack.Toolbar placement="right">
-        <Stack.Toolbar.Button
-          variant={isDone ? "done" : "plain"}
-          disabled={action.onPress === undefined}
-          {...(action.onPress && { onPress: action.onPress })}
-        >
-          {action.label}
-        </Stack.Toolbar.Button>
-      </Stack.Toolbar>
+      {action && (
+        <Stack.Toolbar placement="right">
+          <Stack.Toolbar.Button
+            variant={isDone ? "done" : "plain"}
+            disabled={action.onPress === undefined}
+            {...(action.onPress && { onPress: action.onPress })}
+          >
+            {action.label}
+          </Stack.Toolbar.Button>
+        </Stack.Toolbar>
+      )}
     </>
   );
 }
@@ -66,14 +68,16 @@ function AndroidHeaderButtons({ action, cancel, secondary }: HeaderButtonsProps)
           </Host>
         </Stack.Toolbar>
       )}
-      <Stack.Toolbar placement="right" asChild>
-        <Host matchContents seedColor={SEED_COLOR}>
-          <Row alignment="center">
-            {secondary && <AndroidButton {...secondary} />}
-            <AndroidButton {...action} />
-          </Row>
-        </Host>
-      </Stack.Toolbar>
+      {(action ?? secondary) && (
+        <Stack.Toolbar placement="right" asChild>
+          <Host matchContents seedColor={SEED_COLOR}>
+            <Row alignment="center">
+              {secondary && <AndroidButton {...secondary} />}
+              {action && <AndroidButton {...action} />}
+            </Row>
+          </Host>
+        </Stack.Toolbar>
+      )}
     </>
   );
 }

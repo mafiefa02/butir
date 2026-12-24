@@ -10,7 +10,10 @@
     "userInterfaceStyle": "automatic",
     "plugins": ["expo-router"],
     "ios": {
-      "bundleIdentifier": "com.mafiefa.butir"
+      "bundleIdentifier": "com.mafiefa.butir",
+      "infoPlist": {
+        "NSCameraUsageDescription": "Butir uses the camera to photograph answer sheets. The photos stay on this phone."
+      }
     },
     "android": {
       "package": "com.mafiefa.butir",
@@ -19,7 +22,8 @@
         "foregroundImage": "./assets/android-icon-foreground.png",
         "backgroundImage": "./assets/android-icon-background.png",
         "monochromeImage": "./assets/android-icon-monochrome.png"
-      }
+      },
+      "permissions": ["android.permission.CAMERA"]
     }
   }
 }

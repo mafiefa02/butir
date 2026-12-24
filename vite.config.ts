@@ -204,7 +204,7 @@ export default defineConfig({
     rules: {
       "typescript/no-explicit-any": "error",
       "react/react-in-jsx-scope": "off",
-      "react/style-prop-object": ["error", { allow: ["StatusBar"] }],
+      "react/style-prop-object": ["error", { allow: ["StatusBar", "Path"] }],
       ...EFFECT_RULES,
     },
     overrides: [
