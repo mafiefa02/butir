@@ -1,19 +1,34 @@
 import * as Haptics from "expo-haptics";
-import { type ComponentProps, type ReactNode, useState } from "react";
-import { type LayoutChangeEvent, Pressable, StyleSheet, Text, View } from "react-native";
+import { type ReactNode, useState } from "react";
+import {
+  type LayoutChangeEvent,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
+} from "react-native";
 import Animated, { useReducedMotion } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { useColors } from "../ui/colors.ts";
 import { PRESS_TRANSITION } from "../ui/motion.ts";
-import { WideButton } from "../ui/WideButton.tsx";
 
-/** What the teacher does with the photo above it. */
+/** Beyond twice the size, a single row would fill the panel. */
+const LARGEST_TEXT = 2;
+
+/**
+ * What the teacher does with the photo above it. With large text the content scrolls, so that at
+ * least half of the screen stays free for the photo.
+ */
 export function CheckPanel({
   children,
+  button,
   onLayout,
 }: {
   readonly children: ReactNode;
+  /** The main button. It never scrolls away. */
+  readonly button?: ReactNode;
   readonly onLayout: (event: LayoutChangeEvent) => void;
 }) {
   const colors = useColors();
@@ -26,16 +41,10 @@ export function CheckPanel({
         { backgroundColor: colors.background, paddingBottom: insets.bottom + 8 },
       ]}
     >
-      {children}
-    </View>
-  );
-}
-
-/** The main button of the panel, a little apart from what is above it. */
-export function PanelButton(button: ComponentProps<typeof WideButton>) {
-  return (
-    <View style={styles.button}>
-      <WideButton {...button} />
+      <ScrollView alwaysBounceVertical={false} style={styles.content}>
+        {children}
+      </ScrollView>
+      {button !== undefined && <View style={styles.button}>{button}</View>}
     </View>
   );
 }
@@ -80,7 +89,9 @@ function PressableText({
           PRESS_TRANSITION,
         ]}
       >
-        <Text style={[styles.keyText, { color }]}>{text}</Text>
+        <Text maxFontSizeMultiplier={LARGEST_TEXT} style={[styles.keyText, { color }]}>
+          {text}
+        </Text>
       </Animated.View>
     </Pressable>
   );
@@ -118,11 +129,24 @@ export function StepRow({
   return (
     <View style={styles.row}>
       <View style={styles.rowTitle}>
-        <Text style={[styles.text, { color: colors.text }]}>{title}</Text>
-        {note !== undefined && <Text style={[styles.note, { color: colors.warning }]}>{note}</Text>}
+        <Text maxFontSizeMultiplier={LARGEST_TEXT} style={[styles.text, { color: colors.text }]}>
+          {title}
+        </Text>
+        {note !== undefined && (
+          <Text
+            maxFontSizeMultiplier={LARGEST_TEXT}
+            style={[styles.note, { color: colors.warning }]}
+          >
+            {note}
+          </Text>
+        )}
       </View>
       {step(less)}
-      <Text accessibilityLiveRegion="polite" style={[styles.value, { color: colors.text }]}>
+      <Text
+        maxFontSizeMultiplier={LARGEST_TEXT}
+        accessibilityLiveRegion="polite"
+        style={[styles.value, { color: colors.text }]}
+      >
         {value}
       </Text>
       {step(more)}
@@ -151,11 +175,18 @@ export function DoubtRow({
   return (
     <View style={styles.row}>
       <View style={styles.rowTitle}>
-        <Text accessibilityLiveRegion="polite" style={[styles.text, { color: colors.warning }]}>
+        <Text
+          maxFontSizeMultiplier={LARGEST_TEXT}
+          accessibilityLiveRegion="polite"
+          style={[styles.text, { color: colors.warning }]}
+        >
           {text}
         </Text>
         {othersLeft > 0 && (
-          <Text style={[styles.note, { color: colors.secondaryText }]}>
+          <Text
+            maxFontSizeMultiplier={LARGEST_TEXT}
+            style={[styles.note, { color: colors.secondaryText }]}
+          >
             {othersLeft === 1 ? "1 more after this" : `${othersLeft} more after this`}
           </Text>
         )}
@@ -184,6 +215,7 @@ export function PanelText({
   const colors = useColors();
   return (
     <Text
+      maxFontSizeMultiplier={LARGEST_TEXT}
       accessibilityLiveRegion="polite"
       style={[styles.text, styles.paragraph, { color: colors[tone] }]}
     >
@@ -195,12 +227,14 @@ export function PanelText({
 const styles = StyleSheet.create({
   panel: {
     position: "absolute",
+    maxHeight: "50%",
     left: 0,
     right: 0,
     bottom: 0,
     paddingTop: 8,
     paddingHorizontal: 16,
   },
+  content: { flexGrow: 0, flexShrink: 1 },
   button: { paddingTop: 8 },
   row: { flexDirection: "row", alignItems: "center", minHeight: 52, gap: 4 },
   rowTitle: { flex: 1, paddingRight: 8, gap: 2 },

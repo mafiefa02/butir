@@ -297,7 +297,12 @@ export function SheetView({
 
   return (
     <GestureDetector gesture={gesture}>
-      <View style={StyleSheet.absoluteFill}>
+      <View
+        accessible
+        accessibilityRole="image"
+        accessibilityLabel="Photo of the sheet"
+        style={StyleSheet.absoluteFill}
+      >
         <Canvas style={StyleSheet.absoluteFill}>
           <Group transform={transform}>
             <Image

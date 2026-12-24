@@ -19,8 +19,9 @@ import type { SavedExam } from "../storage/Exams.ts";
 import { fileUri } from "../storage/fileUri.ts";
 import { DarkHeader } from "../ui/DarkHeader.tsx";
 import { HeaderButtons } from "../ui/HeaderButtons.tsx";
+import { WideButton } from "../ui/WideButton.tsx";
 import { confirmLayoutAtom } from "./atoms.ts";
-import { CheckPanel, DoubtRow, PanelButton, PanelText, StepRow } from "./CheckPanel.tsx";
+import { CheckPanel, DoubtRow, PanelText, StepRow } from "./CheckPanel.tsx";
 import { doubtfulParts, doubtText, misplacedText, problemText, reasonText } from "./doubts.ts";
 import { type Draft, optionRange, questionsOf } from "./draft.ts";
 import { countMismatch } from "./examCounts.ts";
@@ -134,13 +135,14 @@ function Counts({
 
 const DETECTING = LayoutCheck.Detecting();
 
-function PanelContent({
+function LayoutPanel({
   check,
   exam,
   dispatch,
   onRetake,
   onConfirm,
   onEditDone,
+  onLayout,
 }: {
   readonly check: LayoutCheck;
   readonly exam: SavedExam;
@@ -148,39 +150,54 @@ function PanelContent({
   readonly onRetake: () => void;
   readonly onConfirm: (draft: Draft) => void;
   readonly onEditDone: () => void;
+  readonly onLayout: (event: LayoutChangeEvent) => void;
 }) {
   if (LayoutCheck.$is("Detecting")(check)) {
     return (
-      <View style={styles.waiting}>
-        <ActivityIndicator />
-        <PanelText>Finding the answers…</PanelText>
-      </View>
+      <CheckPanel onLayout={onLayout}>
+        <View style={styles.waiting}>
+          <ActivityIndicator />
+          <PanelText>Finding the answers…</PanelText>
+        </View>
+      </CheckPanel>
     );
   }
   if (LayoutCheck.$is("PhotoUnreadable")(check) || LayoutCheck.$is("NotFound")(check)) {
     return (
-      <>
+      <CheckPanel onLayout={onLayout} button={<WideButton label="Retake" onPress={onRetake} />}>
         <PanelText>
           {LayoutCheck.$is("NotFound")(check)
             ? reasonText[check.reason]
             : "This photo could not be opened. Take it again."}
         </PanelText>
-        <PanelButton label="Retake" onPress={onRetake} />
-      </>
+      </CheckPanel>
     );
   }
   if (LayoutCheck.$is("Editing")(check)) {
     return (
-      <>
+      <CheckPanel onLayout={onLayout} button={<WideButton label="Done" onPress={onEditDone} />}>
         <PanelText>Drag the box or a corner until the lines are on the printed marks.</PanelText>
-        <PanelButton label="Done" onPress={onEditDone} />
-      </>
+      </CheckPanel>
     );
   }
   const { draft } = check;
   const misplaced = misplacedText(draft);
+  const isSure = LayoutCheck.$is("Sure")(check);
   return (
-    <>
+    <CheckPanel
+      onLayout={onLayout}
+      button={
+        isSure && misplaced === undefined ? (
+          <WideButton label="Looks right" onPress={() => onConfirm(draft)} />
+        ) : (
+          <WideButton
+            label={LayoutCheck.$is("Saving")(check) ? "Saving…" : "Looks right"}
+            variant="outlined"
+            disabled
+          />
+        )
+      }
+    >
       {LayoutCheck.$is("Unsure")(check) && (
         <DoubtRow
           text={doubtText[check.doubts[0]]}
@@ -189,20 +206,9 @@ function PanelContent({
         />
       )}
       {draft.problem !== null && <PanelText tone="warning">{problemText[draft.problem]}</PanelText>}
-      {LayoutCheck.$is("Sure")(check) && misplaced !== undefined && (
-        <PanelText tone="warning">{misplaced}</PanelText>
-      )}
+      {isSure && misplaced !== undefined && <PanelText tone="warning">{misplaced}</PanelText>}
       <Counts draft={draft} exam={exam} dispatch={dispatch} />
-      {LayoutCheck.$is("Sure")(check) && misplaced === undefined ? (
-        <PanelButton label="Looks right" onPress={() => onConfirm(draft)} />
-      ) : (
-        <PanelButton
-          label={LayoutCheck.$is("Saving")(check) ? "Saving…" : "Looks right"}
-          variant="outlined"
-          disabled
-        />
-      )}
-    </>
+    </CheckPanel>
   );
 }
 
@@ -382,16 +388,15 @@ export function LayoutCheckScreen({
           onDragEnd={() => void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light)}
         />
       )}
-      <CheckPanel onLayout={onPanelLayout}>
-        <PanelContent
-          check={check}
-          exam={exam}
-          dispatch={dispatch}
-          onRetake={onRetake}
-          onConfirm={confirm}
-          onEditDone={finishEdit}
-        />
-      </CheckPanel>
+      <LayoutPanel
+        check={check}
+        exam={exam}
+        dispatch={dispatch}
+        onRetake={onRetake}
+        onConfirm={confirm}
+        onEditDone={finishEdit}
+        onLayout={onPanelLayout}
+      />
     </View>
   );
 }
