@@ -3,6 +3,10 @@
   // Installed with the C++ toolchain, not from npm.
   "ignoreBinaries": ["cmake", "ctest"],
   "workspaces": {
+    "apps/mobile": {
+      // The screens and the server that will use the calculations do not exist yet.
+      "entry": ["src/analysis/index.ts"],
+    },
     "packages/scanner": {
       // Nitrogen finds specs by file name.
       "entry": ["src/*.nitro.ts"],
