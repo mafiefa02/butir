@@ -153,7 +153,7 @@ std::vector<Chain> findChains(const std::vector<Mark>& marks, const std::vector<
             if (step > 0 && std::abs(length - step) > kEvenStep * step) {
               // A step of another length leads into the next block, maybe to another row.
               if (chain.points.size() >= 3) chains.push_back(chain);
-              chain.points = {last};
+              chain.points.assign(1, last);
               if (length > step) chain.points.clear();
             }
             step = chain.points.empty() ? 0 : length;
