@@ -4,7 +4,8 @@ import { StatusBar } from "expo-status-bar";
 import { StyleSheet, Text, useColorScheme } from "react-native";
 import { SafeAreaProvider, SafeAreaView } from "react-native-safe-area-context";
 
-import { scannerCoreVersionAtom } from "./scanner/atoms.ts";
+import { sampleLayoutAtom, scannerCoreVersionAtom } from "./scanner/atoms.ts";
+import { LayoutDetection } from "./scanner/LayoutDetection.ts";
 
 export function App() {
   const scheme = useColorScheme() === "dark" ? dark : light;
@@ -12,6 +13,16 @@ export function App() {
     onInitial: () => "Loading the scanner",
     onFailure: () => "The scanner is not available in this app",
     onSuccess: ({ value }) => `Scanner ${value}`,
+  });
+  const layoutStatus = AsyncResult.match(useAtomValue(sampleLayoutAtom), {
+    onInitial: () => "Layout check: running",
+    onFailure: () => "Layout check: failed",
+    onSuccess: ({ value }) =>
+      LayoutDetection.match(value, {
+        LayoutFound: ({ layout }) => `Layout check: ${layout.questions.length} questions`,
+        LayoutUnsure: ({ doubts }) => `Layout check: unsure, ${doubts.join(", ")}`,
+        LayoutNotFound: ({ reason }) => `Layout check: not found, ${reason}`,
+      }),
   });
 
   return (
@@ -21,6 +32,7 @@ export function App() {
           Butir
         </Text>
         <Text style={[styles.status, scheme.text]}>{scannerStatus}</Text>
+        <Text style={[styles.status, scheme.text]}>{layoutStatus}</Text>
       </SafeAreaView>
       <StatusBar style="auto" />
     </SafeAreaProvider>
