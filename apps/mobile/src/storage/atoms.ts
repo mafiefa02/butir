@@ -7,13 +7,17 @@ import type { ClassId, OptionIndex } from "../analysis/index.ts";
 import { examResults } from "../exams/results.ts";
 import { Classes } from "./Classes.ts";
 import { Exams } from "./Exams.ts";
+import { expoPhotoFilesLayer } from "./expoPhotoFiles.ts";
 import { expoSqliteLayer } from "./expoSqliteClient.ts";
 import type { AttendanceNumber, ExamId, StudentId } from "./model.ts";
 import { repositoriesLayer } from "./repositories.ts";
 import { Sheets } from "./Sheets.ts";
 
 export const storageRuntime = Atom.runtime(
-  repositoriesLayer.pipe(Layer.provide(expoSqliteLayer("butir.db"))),
+  repositoriesLayer.pipe(
+    Layer.provideMerge(expoPhotoFilesLayer),
+    Layer.provide(expoSqliteLayer("butir.db")),
+  ),
 );
 
 // What a change makes stale. A class is part of every exam that it sits.
