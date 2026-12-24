@@ -95,8 +95,7 @@ it.effect("rejects a sheet that does not fit the exam or the student", () =>
     // The questions have four options, so there is no E.
     expect(yield* save("AE")).toBeInstanceOf(SheetDoesNotFit);
 
-    const otherClass = yield* classes.create("8B");
-    yield* classes.addStudents(otherClass, ["Budi Contoh"]);
+    const otherClass = yield* classes.create({ name: "8B", studentNames: ["Budi Contoh"] });
     const outsider = only((yield* classes.get(otherClass)).students).id;
     expect(
       yield* Effect.flip(
@@ -139,7 +138,7 @@ it.effect("hides everything in one workspace from another", () =>
       yield* classes.remove(classId);
       yield* classes.removeStudent(studentId);
       // The same class name is free in each workspace.
-      yield* classes.create("8A");
+      yield* classes.create({ name: "8A", studentNames: [] });
     }).pipe(Effect.provide(otherWorkspace, { local: true }));
 
     const exams = yield* Exams;
@@ -219,8 +218,10 @@ it.effect("deletes the sheets with their exam, class or student", () =>
 it.effect("numbers students in order, and never gives two the same number", () =>
   Effect.gen(function* () {
     const classes = yield* Classes;
-    const id = yield* classes.create("8A");
-    yield* classes.addStudents(id, ["Ani Contoh", "Budi Contoh"]);
+    const id = yield* classes.create({
+      name: "8A",
+      studentNames: ["Ani Contoh", "Budi Contoh"],
+    });
     const [ani, budi] = (yield* classes.get(id)).students;
     if (!ani || !budi) throw new Error("Expected two students");
 
@@ -236,7 +237,9 @@ it.effect("numbers students in order, and never gives two the same number", () =
       ["8A-7", "Budi C."],
       ["8A-8", "Citra Contoh"],
     ]);
-    expect(yield* Effect.flip(classes.create("8a"))).toBeInstanceOf(ClassNameTaken);
+    expect(
+      yield* Effect.flip(classes.create({ name: "8a", studentNames: ["Dewi Contoh"] })),
+    ).toBeInstanceOf(ClassNameTaken);
   }).pipe(Effect.provide(storageLayer)),
 );
 

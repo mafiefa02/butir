@@ -2,25 +2,30 @@
   "name": "@butir/mobile",
   "version": "0.0.0",
   "private": true,
-  "main": "index.ts",
+  "main": "expo-router/entry",
   "scripts": {
-    "start": "expo start",
-    "android": "expo run:android",
-    "ios": "expo run:ios"
+    "start": "EXPO_NO_TYPESCRIPT_SETUP=1 expo start",
+    "android": "EXPO_NO_TYPESCRIPT_SETUP=1 expo run:android",
+    "ios": "EXPO_NO_TYPESCRIPT_SETUP=1 expo run:ios"
   },
   "dependencies": {
     "@butir/scanner": "workspace:*",
     "@effect/atom-react": "catalog:",
+    "@expo/ui": "~58.2.1",
     "effect": "catalog:",
     "expo": "~58.1.5",
     "expo-asset": "~58.0.21",
+    "expo-constants": "~58.0.16",
+    "expo-linking": "~58.0.18",
+    "expo-router": "~58.1.2",
     "expo-sqlite": "~58.0.20",
     "expo-status-bar": "~58.0.6",
     "expo-system-ui": "~58.0.7",
     "react": "catalog:",
     "react-native": "catalog:",
     "react-native-nitro-modules": "catalog:",
-    "react-native-safe-area-context": "~5.11.1"
+    "react-native-safe-area-context": "~5.11.1",
+    "react-native-screens": "~4.31.0"
   },
   "devDependencies": {
     "@effect/sql-sqlite-node": "catalog:",

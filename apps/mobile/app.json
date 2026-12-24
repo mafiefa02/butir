@@ -8,6 +8,7 @@
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "automatic",
+    "plugins": ["expo-router"],
     "ios": {
       "bundleIdentifier": "com.mafiefa.butir"
     },

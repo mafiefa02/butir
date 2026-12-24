@@ -24,9 +24,9 @@ type Outcome = Data.TaggedEnum<{
   NotScanned: {};
   Absent: {};
 }>;
-const Outcome = Data.taggedEnum<Outcome>();
+export const Outcome = Data.taggedEnum<Outcome>();
 
-interface StudentResult {
+export interface StudentResult {
   readonly student: ExamStudent;
   readonly outcome: Outcome;
 }

@@ -41,8 +41,7 @@ export const makeExam = Effect.fnUntraced(function* (setup: {
     questionCount: setup.questionCount,
     optionCount: 4,
   });
-  const classId = yield* classes.create("8A");
-  yield* classes.addStudents(classId, setup.names);
+  const classId = yield* classes.create({ name: "8A", studentNames: setup.names });
   yield* exams.setClass({ examId, classId, sitsExam: true });
   const students = yield* exams.students(examId);
   return { examId, classId, studentIds: students.map(({ id }) => id) };
