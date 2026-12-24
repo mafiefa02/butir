@@ -50,6 +50,7 @@ add_library(
   other_page.cpp
   page_writer.cpp
   photo.cpp
+  report.cpp
   score.cpp
   sheet.cpp
   stb.cpp
@@ -79,7 +80,7 @@ set_source_files_properties(
   "BUTIR_LIBERATION_FOLDER=\"${liberation_SOURCE_DIR}\";BUTIR_CARLITO_FOLDER=\"${carlito_SOURCE_DIR}\";BUTIR_PATRICK_HAND_FOLDER=\"${patrick_hand_SOURCE_DIR}\""
 )
 
-foreach(program generate_sheets photograph score_layouts detect_layout draw_layout)
+foreach(program generate_sheets generate_sheet_sets photograph score_layouts score_readings detect_layout draw_layout)
   add_executable(${program} ${program}_main.cpp)
   target_link_libraries(${program} PRIVATE butir_scanner_tools)
   target_compile_options(${program} PRIVATE -Wall -Wextra -Werror)
