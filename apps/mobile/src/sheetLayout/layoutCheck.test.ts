@@ -48,6 +48,22 @@ it("never saves an unsure layout before every doubt is checked", () => {
   });
 });
 
+/** Moves question 1 to a height on the photo, then saves. */
+const moveFirstTo = (y: number) =>
+  run(
+    found,
+    Event.QuestionOpened({ index: 0 }),
+    Event.EditDone({ box: rowBox([boxAt(100, y), boxAt(190, y)]) ?? boxAt(100, y) }),
+    Event.SaveStarted(),
+  );
+
+it("does not save while two questions share a place, or one lies outside the photo", () => {
+  // Question 2 is at 240.
+  expect(moveFirstTo(236)).toMatchObject({ _tag: "Sure" });
+  expect(moveFirstTo(995)).toMatchObject({ _tag: "Sure" });
+  expect(moveFirstTo(203)).toMatchObject({ _tag: "Saving" });
+});
+
 it("goes back to where an edit started, with or without the new box", () => {
   const opened = run(unsure, Event.QuestionOpened({ index: 3 }));
   expect(opened).toMatchObject({ _tag: "Editing", index: 3 });

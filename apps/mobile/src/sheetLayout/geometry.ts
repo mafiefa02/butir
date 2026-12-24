@@ -50,6 +50,24 @@ export const boundsOf = ({ topLeft, topRight, bottomRight, bottomLeft }: Box) =>
   };
 };
 
+/** 0 inside the box. A tilted box is much smaller than its bounds, so this follows its sides. */
+export const distanceTo = (box: Box, point: Point) => {
+  "worklet";
+  const corners = [box.topLeft, box.topRight, box.bottomRight, box.bottomLeft];
+  let isOutside = false;
+  let nearest = Infinity;
+  for (const [index, from] of corners.entries()) {
+    const to = corners[(index + 1) % 4] ?? from;
+    const along = { x: to.x - from.x, y: to.y - from.y };
+    const away = { x: point.x - from.x, y: point.y - from.y };
+    if (along.x * away.y - along.y * away.x < 0) isOutside = true;
+    const share = (along.x * away.x + along.y * away.y) / (along.x ** 2 + along.y ** 2);
+    const reached = Math.min(Math.max(share, 0), 1);
+    nearest = Math.min(nearest, Math.hypot(away.x - along.x * reached, away.y - along.y * reached));
+  }
+  return isOutside ? nearest : 0;
+};
+
 export const isInside = (box: Box, { width, height }: Size) => {
   const { left, right, top, bottom } = boundsOf(box);
   return left >= 0 && top >= 0 && right <= width && bottom <= height;
@@ -98,67 +116,36 @@ export const isConvex = (box: Box) => {
   });
 };
 
-type Projection = readonly [number, number, number, number, number, number, number, number, number];
-
-/** Maps the square from (0, 0) to (1, 1) onto the box, as a camera sees a flat square. */
-const fromSquare = ({
-  topLeft: a,
-  topRight: b,
-  bottomRight: c,
-  bottomLeft: d,
-}: Box): Projection => {
+/** The distance from a side, or less than 0 outside the box. The sides run clockwise. */
+const awayFrom = (from: Point, to: Point, point: Point) => {
   "worklet";
-  const bcx = b.x - c.x;
-  const bcy = b.y - c.y;
-  const dcx = d.x - c.x;
-  const dcy = d.y - c.y;
-  const sx = a.x - b.x + c.x - d.x;
-  const sy = a.y - b.y + c.y - d.y;
-  const size = bcx * dcy - dcx * bcy;
-  const g = (sx * dcy - dcx * sy) / size;
-  const h = (bcx * sy - sx * bcy) / size;
-  return [
-    b.x - a.x + g * b.x,
-    d.x - a.x + h * d.x,
-    a.x,
-    b.y - a.y + g * b.y,
-    d.y - a.y + h * d.y,
-    a.y,
-    g,
-    h,
-    1,
-  ];
+  const area = (to.x - from.x) * (point.y - from.y) - (to.y - from.y) * (point.x - from.x);
+  return area / Math.hypot(to.x - from.x, to.y - from.y);
 };
 
-const project = ([a, b, c, d, e, f, g, h, i]: Projection, { x, y }: Point): Point => {
-  "worklet";
-  const depth = g * x + h * y + i;
-  return { x: (a * x + b * y + c) / depth, y: (d * x + e * y + f) / depth };
-};
-
-/** The inverse, apart from a scale, which `project` divides out. */
-const invert = ([a, b, c, d, e, f, g, h, i]: Projection): Projection => {
-  "worklet";
-  return [
-    e * i - f * h,
-    c * h - b * i,
-    b * f - c * e,
-    f * g - d * i,
-    a * i - c * g,
-    c * d - a * f,
-    d * h - e * g,
-    b * g - a * h,
-    a * e - b * d,
-  ];
-};
-
-/** Moves boxes along when the box around them changes shape. Both shapes must be convex. */
+/**
+ * Moves boxes along when the box around them changes shape. Each point follows the nearest corners
+ * the most, so the options stay evenly spread when the teacher pulls one corner.
+ */
 export const reshape = (
   boxes: ReadonlyArray<Box>,
   { from, to }: { readonly from: Box; readonly to: Box },
 ): ReadonlyArray<Box> => {
   "worklet";
-  const toSquare = invert(fromSquare(from));
-  const toBox = fromSquare(to);
-  return boxes.map((box) => mapCorners(box, (point) => project(toBox, project(toSquare, point))));
+  const { topLeft, topRight, bottomRight, bottomLeft } = from;
+  const follow = (point: Point): Point => {
+    const left = awayFrom(bottomLeft, topLeft, point);
+    const right = awayFrom(topRight, bottomRight, point);
+    const top = awayFrom(topLeft, topRight, point);
+    const bottom = awayFrom(bottomRight, bottomLeft, point);
+    const across = left / (left + right);
+    const down = top / (top + bottom);
+    const moved = (axis: "x" | "y") =>
+      (1 - across) * (1 - down) * (to.topLeft[axis] - topLeft[axis]) +
+      across * (1 - down) * (to.topRight[axis] - topRight[axis]) +
+      across * down * (to.bottomRight[axis] - bottomRight[axis]) +
+      (1 - across) * down * (to.bottomLeft[axis] - bottomLeft[axis]);
+    return { x: point.x + moved("x"), y: point.y + moved("y") };
+  };
+  return boxes.map((box) => mapCorners(box, follow));
 };

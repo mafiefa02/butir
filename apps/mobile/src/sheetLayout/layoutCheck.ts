@@ -6,6 +6,7 @@ import {
   type Counts,
   type Draft,
   draftFrom,
+  misplacedQuestions,
   optionRange,
   questionsOf,
   withCounts,
@@ -20,7 +21,8 @@ import type { Box } from "../scanner/LayoutDetection.ts";
  * One photo on its way to a confirmed layout.
  *
  * Only `Sure` can start saving. A layout that the scanner was unsure about gets there when the
- * teacher has checked the last doubt, so no doubt can be skipped.
+ * teacher has checked the last doubt, so no doubt can be skipped. Boxes in an impossible place
+ * stop it too.
  */
 export type LayoutCheck = Data.TaggedEnum<{
   Detecting: {};
@@ -88,7 +90,10 @@ const whileChecking = (state: Checked, event: LayoutCheckEvent): LayoutCheck => 
         : state,
     QuestionOpened: ({ index }) =>
       index in questionsOf(draft) ? LayoutCheck.Editing({ index, from: state }) : state,
-    SaveStarted: () => (LayoutCheck.$is("Sure")(state) ? LayoutCheck.Saving({ draft }) : state),
+    SaveStarted: () =>
+      LayoutCheck.$is("Sure")(state) && misplacedQuestions(draft).length === 0
+        ? LayoutCheck.Saving({ draft })
+        : state,
     Detected: ignore,
     PhotoFailed: ignore,
     EditCancelled: ignore,

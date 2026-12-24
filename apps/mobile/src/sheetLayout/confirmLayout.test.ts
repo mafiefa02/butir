@@ -26,7 +26,8 @@ it.effect("stores the layout with the photo that it was found on", () => {
     const layout = yield* fromSavedLayout(yield* savedLayout(examId));
     expect(layout).toEqual({
       ...makeLayout([2]),
-      nameField: 1,
+      writingFields: draft.writingFields,
+      nameField: 0,
       photo: { path: [...stored].join(), ...photo },
     } satisfies SheetLayout);
   }).pipe(Effect.provide(storageWith(photoFilesLayer(stored))));
@@ -78,6 +79,6 @@ it.effect("does not guess what another version of the layout means", () =>
       LayoutUnreadable,
     );
     const later = { ...Object(content), reference: "added later" };
-    expect((yield* fromSavedLayout({ version, content: later })).nameField).toBe(1);
+    expect((yield* fromSavedLayout({ version, content: later })).nameField).toBe(0);
   }).pipe(Effect.provide(storageWith(photoFilesLayer(new Set())))),
 );

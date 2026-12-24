@@ -1,6 +1,9 @@
+import * as Arr from "effect/Array";
+import * as Order from "effect/Order";
+
 import type { Box, Layout, Question } from "../scanner/LayoutDetection.ts";
 import { nextOption, nextQuestion } from "./extendGrid.ts";
-import { boundsOf, reshape, rowBox, type Size } from "./geometry.ts";
+import { boundsOf, isInside, overlap, reshape, rowBox, type Size } from "./geometry.ts";
 
 /** Why a count did not change. A box is never placed where it may be wrong. */
 export type CountProblem =
@@ -9,14 +12,20 @@ export type CountProblem =
   | "last-question"
   | "two-options";
 
+interface KnownQuestion extends Question {
+  /** The options after these were added by continuing the grid, so nobody has seen a mark there. */
+  readonly foundOptions: number;
+}
+
 /** A layout that the teacher is still correcting. */
 export interface Draft {
   readonly photo: Size;
   /** Every known box. The counts say which ones are used, so that a removed box can come back. */
-  readonly known: ReadonlyArray<Question>;
+  readonly known: ReadonlyArray<KnownQuestion>;
   readonly questionCount: number;
   /** `null` while the questions have different numbers of options, as the scanner found them. */
   readonly optionCount: number | null;
+  /** From top to bottom. */
   readonly writingFields: Layout["writingFields"];
   readonly numberGrids: Layout["numberGrids"];
   /** The position in `writingFields`, or `null` when the sheet has no writing field. */
@@ -31,23 +40,23 @@ export interface Counts {
   readonly optionCount: number;
 }
 
-/** A name is usually the first thing to fill in. The teacher sees the choice and can change it. */
-const topField = (fields: Layout["writingFields"]) => {
-  const tops = fields.map(({ area }) => boundsOf(area).top);
-  return tops.length === 0 ? null : tops.indexOf(Math.min(...tops));
-};
+const topOf = ({ area }: Layout["writingFields"][number]) => boundsOf(area).top;
 
 export const draftFrom = (layout: Layout, photo: Size): Draft => {
   const counts = new Set(layout.questions.map(({ options }) => options.length));
   const [first] = counts;
   return {
     photo,
-    known: layout.questions,
+    known: layout.questions.map((question) => ({
+      ...question,
+      foundOptions: question.options.length,
+    })),
     questionCount: layout.questions.length,
     optionCount: counts.size === 1 && first !== undefined ? first : null,
-    writingFields: layout.writingFields,
+    writingFields: Arr.sortWith(layout.writingFields, topOf, Order.Number),
     numberGrids: layout.numberGrids,
-    nameField: topField(layout.writingFields),
+    // The name is usually the first thing to fill in. The teacher sees the choice and can change it.
+    nameField: layout.writingFields.length === 0 ? null : 0,
     isEdited: false,
     problem: null,
   };
@@ -70,6 +79,24 @@ export const optionRange = (draft: Draft) => {
   return { fewest: Math.min(...counts), most: Math.max(...counts) };
 };
 
+/**
+ * Two questions whose boxes overlap, or one that is partly outside the photo. One mark on the sheet
+ * would then count twice or not at all, so such a layout is never saved.
+ */
+export const misplacedQuestions = (draft: Draft): ReadonlyArray<number> => {
+  const questions = questionsOf(draft);
+  for (const [index, { options }] of questions.entries()) {
+    if (options.some((box) => !isInside(box, draft.photo))) return [index];
+    const other = questions
+      .slice(0, index)
+      .findIndex((earlier) =>
+        options.some((box) => earlier.options.some((taken) => overlap(box, taken))),
+      );
+    if (other !== -1) return [other, index];
+  }
+  return [];
+};
+
 const refuse = (draft: Draft, problem: CountProblem): Draft => ({ ...draft, problem });
 
 const surroundingsOf = (draft: Draft) => ({
@@ -89,7 +116,7 @@ export const withQuestionCount = (draft: Draft, questionCount: number): Draft =>
     const all = { ...draft, known, questionCount: known.length };
     const added = nextQuestion(questionsOf(all), surroundingsOf(all));
     if (added === undefined) return refuse(draft, "no-place-for-question");
-    known.push(added);
+    known.push({ ...added, foundOptions: 0 });
   }
   return { ...draft, known, questionCount, isEdited: true, problem: null };
 };
@@ -98,7 +125,7 @@ export const withQuestionCount = (draft: Draft, questionCount: number): Draft =>
 export const withOptionCount = (draft: Draft, optionCount: number): Draft => {
   if (optionCount < 2) return refuse(draft, "two-options");
   const surroundings = surroundingsOf(draft);
-  const known: Array<Question> = [];
+  const known: Array<KnownQuestion> = [];
   // A question that was removed stays known only while it has enough boxes.
   for (const [index, question] of draft.known.entries()) {
     const options = [...question.options];
@@ -129,7 +156,12 @@ export const withRowBox = (draft: Draft, index: number, to: Box): Draft => {
     ...draft,
     known: draft.known.map((question, position) =>
       position === index
-        ? { ...question, options: reshape(question.options, { from, to }) }
+        ? {
+            ...question,
+            options: reshape(question.options, { from, to }),
+            // The teacher has put these on the print.
+            foundOptions: question.options.length,
+          }
         : question,
     ),
     isEdited: true,

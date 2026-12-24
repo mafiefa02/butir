@@ -22,6 +22,7 @@ import {
   centerOf,
   type Corner,
   CORNERS,
+  distanceTo,
   isConvex,
   mapCorners,
   moveBox,
@@ -103,10 +104,7 @@ const gripAt = (touch: Point, box: Box, view: View): Grip | null => {
     }
   }
   if (nearest !== null) return nearest;
-  const { left, right, top, bottom } = boundsOf(onScreen);
-  const isOnRow =
-    touch.x > left && touch.x < right && touch.y > top - ROW_REACH && touch.y < bottom + ROW_REACH;
-  return isOnRow ? "row" : null;
+  return distanceTo(onScreen, touch) < ROW_REACH ? "row" : null;
 };
 
 /**

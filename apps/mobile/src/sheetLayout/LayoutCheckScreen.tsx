@@ -19,10 +19,9 @@ import type { SavedExam } from "../storage/Exams.ts";
 import { fileUri } from "../storage/fileUri.ts";
 import { DarkHeader } from "../ui/DarkHeader.tsx";
 import { HeaderButtons } from "../ui/HeaderButtons.tsx";
-import { WideButton } from "../ui/WideButton.tsx";
 import { confirmLayoutAtom } from "./atoms.ts";
-import { CheckPanel, DoubtRow, PanelText, StepRow } from "./CheckPanel.tsx";
-import { doubtfulParts, doubtText, problemText, reasonText } from "./doubts.ts";
+import { CheckPanel, DoubtRow, PanelButton, PanelText, StepRow } from "./CheckPanel.tsx";
+import { doubtfulParts, doubtText, misplacedText, problemText, reasonText } from "./doubts.ts";
 import { type Draft, optionRange, questionsOf } from "./draft.ts";
 import { countMismatch } from "./examCounts.ts";
 import { rowBox, type Size } from "./geometry.ts";
@@ -166,7 +165,7 @@ function PanelContent({
             ? reasonText[check.reason]
             : "This photo could not be opened. Take it again."}
         </PanelText>
-        <WideButton label="Retake" onPress={onRetake} />
+        <PanelButton label="Retake" onPress={onRetake} />
       </>
     );
   }
@@ -174,11 +173,12 @@ function PanelContent({
     return (
       <>
         <PanelText>Drag the box or a corner until the lines are on the printed marks.</PanelText>
-        <WideButton label="Done" onPress={onEditDone} />
+        <PanelButton label="Done" onPress={onEditDone} />
       </>
     );
   }
   const { draft } = check;
+  const misplaced = misplacedText(draft);
   return (
     <>
       {LayoutCheck.$is("Unsure")(check) && (
@@ -189,11 +189,14 @@ function PanelContent({
         />
       )}
       {draft.problem !== null && <PanelText tone="warning">{problemText[draft.problem]}</PanelText>}
+      {LayoutCheck.$is("Sure")(check) && misplaced !== undefined && (
+        <PanelText tone="warning">{misplaced}</PanelText>
+      )}
       <Counts draft={draft} exam={exam} dispatch={dispatch} />
-      {LayoutCheck.$is("Sure")(check) ? (
-        <WideButton label="Looks right" onPress={() => onConfirm(draft)} />
+      {LayoutCheck.$is("Sure")(check) && misplaced === undefined ? (
+        <PanelButton label="Looks right" onPress={() => onConfirm(draft)} />
       ) : (
-        <WideButton
+        <PanelButton
           label={LayoutCheck.$is("Saving")(check) ? "Saving…" : "Looks right"}
           variant="outlined"
           disabled
@@ -303,12 +306,14 @@ export function LayoutCheckScreen({
       "Which numbers are right?",
       `This sheet has ${sheet}. The exam has ${inExam}.${consequence}`,
       [
-        ...(hasSheets ? [] : [{ text: "The sheet's", onPress: () => void save(confirmed, true) }]),
+        ...(hasSheets
+          ? []
+          : [{ text: "Change the exam", onPress: () => void save(confirmed, true) }]),
         ...(examCounts === undefined
           ? []
           : [
               {
-                text: "The exam's",
+                text: "Keep the exam's numbers",
                 onPress: () => dispatch(LayoutCheckEvent.ExamCountsChosen(examCounts)),
               },
             ]),
@@ -349,10 +354,7 @@ export function LayoutCheckScreen({
   );
   const checked = editing?.from ?? check;
   const doubts = LayoutCheck.$is("Unsure")(checked) ? checked.doubts : undefined;
-  const doubtful = useMemo(
-    () => (draft && doubts ? doubtfulParts(draft, doubts) : undefined),
-    [draft, doubts],
-  );
+  const doubtful = useMemo(() => draft && doubtfulParts(draft, doubts ?? []), [draft, doubts]);
   const openNumber = editing && parts?.questions[editing.index]?.number;
 
   return (

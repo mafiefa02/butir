@@ -25,15 +25,7 @@ import {
 import type { Box, Layout, Point, Question } from "../scanner/LayoutDetection.ts";
 import { EASE_OUT } from "../ui/motion.ts";
 import type { Doubtful } from "./doubts.ts";
-import {
-  boundsOf,
-  centerOf,
-  type Corner,
-  CORNERS,
-  reshape,
-  rowBox,
-  type Size,
-} from "./geometry.ts";
+import { distanceTo, type Corner, CORNERS, reshape, rowBox, type Size } from "./geometry.ts";
 import { useSheetView } from "./useSheetView.ts";
 
 // These lie on paper, which is light in dark mode too.
@@ -42,7 +34,7 @@ const DOUBTFUL = "#c2410c";
 const QUIET = "#64748b";
 const SELECTED = "#2563eb";
 
-const NO_DOUBTS: Doubtful = { questions: new Set(), numberGrids: false };
+const NO_DOUBTS: Doubtful = { questions: new Set(), foundOptions: [], numberGrids: false };
 
 /** What to draw over the photo. */
 export interface SheetParts {
@@ -95,10 +87,14 @@ const fontOf = (size: number) =>
     fontWeight: "bold",
   });
 
-const heightOf = (box: Box) => {
-  const { top, bottom } = boundsOf(box);
-  return bottom - top;
-};
+/** Where a label goes: right of a box, on the line of its print. */
+const labelBeside = ({ topRight, bottomRight }: Box, size: number) => ({
+  x: (topRight.x + bottomRight.x) / 2 + size * 0.35,
+  y: (topRight.y + bottomRight.y) / 2 + size * 0.36,
+});
+
+const labelSize = ({ topLeft, bottomLeft }: Box) =>
+  Math.hypot(bottomLeft.x - topLeft.x, bottomLeft.y - topLeft.y) * 0.62;
 
 /** The number that the app gives each question, so that it can be compared with the print. */
 function QuestionNumbers({
@@ -108,20 +104,20 @@ function QuestionNumbers({
   readonly questions: ReadonlyArray<Question>;
   readonly colorOf: (index: number) => string;
 }) {
-  const size = Math.max(...questions.map(({ options: [box] }) => (box ? heightOf(box) : 0))) * 0.62;
+  const size = Math.max(...questions.map(({ options: [box] }) => (box ? labelSize(box) : 0)));
   const font = useMemo(() => fontOf(size), [size]);
   return questions.map(({ number, options }, index) => {
     const last = options.at(-1);
     if (last === undefined) return null;
-    const { x, y } = centerOf(last);
+    const { x, y } = labelBeside(last, size);
     return (
       <Text
         // Two unclear numbers can be the same.
         // oxlint-disable-next-line react/no-array-index-key -- The position is what identifies a question.
         key={index}
         text={String(number)}
-        x={x + (last.topRight.x - last.topLeft.x) / 2 + size * 0.3}
-        y={y + size * 0.36}
+        x={x}
+        y={y}
         font={font}
         color={colorOf(index)}
       />
@@ -188,7 +184,7 @@ function WritingFields({
     [fields, nameField],
   );
   const name = nameField === null ? undefined : fields[nameField]?.area;
-  const size = name ? heightOf(name) * 0.5 : 1;
+  const size = name ? labelSize(name) : 1;
   const font = useMemo(() => fontOf(size), [size]);
   const quietLine = useLineWidth(scale, 1);
   const nameLine = useLineWidth(scale, 1.25);
@@ -201,13 +197,7 @@ function WritingFields({
         <>
           <Path path={outline([name])} color={SELECTED} opacity={0.1} />
           <Path path={outline([name])} color={SELECTED} style="stroke" strokeWidth={nameLine} />
-          <Text
-            text="Name"
-            x={name.topRight.x - font.measureText("Name").width - size * 0.4}
-            y={centerOf(name).y + size * 0.36}
-            font={font}
-            color={SELECTED}
-          />
+          <Text text="Name" {...labelBeside(name, size)} font={font} color={SELECTED} />
         </>
       )}
     </>
@@ -216,11 +206,6 @@ function WritingFields({
 
 /** Points between a finger and a box that still count as a tap on it. */
 const TAP_REACH = 22;
-
-const distanceTo = (box: Box, { x, y }: Point) => {
-  const { left, right, top, bottom } = boundsOf(box);
-  return Math.hypot(Math.max(left - x, 0, x - right), Math.max(top - y, 0, y - bottom));
-};
 
 /**
  * The photo of a sheet with the layout drawn on it. One Skia canvas draws both, so that hundreds of
@@ -293,12 +278,16 @@ export function SheetView({
     if (hasParts) opacity.set(withTiming(1, { duration: 200, easing: EASE_OUT }));
   }, [hasParts, opacity]);
 
-  const line = useLineWidth(scale, 1.25);
+  const line = useLineWidth(scale, 1);
   const { sure, unsure } = useMemo(() => {
     const boxesOf = (isDoubtful: boolean) =>
-      (parts?.questions ?? []).flatMap(({ options }, index) =>
-        index !== open?.index && doubtful.questions.has(index) === isDoubtful ? options : [],
-      );
+      (parts?.questions ?? []).flatMap(({ options }, index) => {
+        if (index === open?.index) return [];
+        const found = doubtful.questions.has(index)
+          ? 0
+          : (doubtful.foundOptions[index] ?? Infinity);
+        return isDoubtful ? options.slice(found) : options.slice(0, found);
+      });
     return { sure: boxesOf(false), unsure: boxesOf(true) };
   }, [parts?.questions, doubtful, open?.index]);
   const grids = useMemo(
@@ -324,21 +313,25 @@ export function SheetView({
               <Group opacity={opacity}>
                 {/* While one question is open, the others only help to place it. */}
                 <Group opacity={open ? 0.35 : 1}>
-                  <WritingFields
-                    fields={parts.writingFields}
-                    nameField={parts.nameField}
-                    scale={scale}
-                  />
                   <Outlines
                     boxes={grids}
                     color={doubtful.numberGrids ? DOUBTFUL : QUIET}
                     width={line}
                   />
+                  <WritingFields
+                    fields={parts.writingFields}
+                    nameField={parts.nameField}
+                    scale={scale}
+                  />
                   <Outlines boxes={sure} color={SURE} width={line} />
                   <Outlines boxes={unsure} color={DOUBTFUL} width={line} />
                   <QuestionNumbers
                     questions={parts.questions}
-                    colorOf={(index) => (doubtful.questions.has(index) ? DOUBTFUL : SURE)}
+                    colorOf={(index) =>
+                      doubtful.questions.has(index) || doubtful.foundOptions[index] === 0
+                        ? DOUBTFUL
+                        : SURE
+                    }
                   />
                 </Group>
                 {open && openQuestion && openBox && (

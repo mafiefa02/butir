@@ -10,7 +10,7 @@ import {
   withQuestionCount,
   withRowBox,
 } from "./draft.ts";
-import { boxAt, makeLayout, photo } from "./testLayout.ts";
+import { makeLayout, photo } from "./testLayout.ts";
 
 const draftOf = (...columnLengths: ReadonlyArray<number>) =>
   draftFrom(makeLayout(columnLengths), photo);
@@ -86,11 +86,21 @@ it("moves only the corrected question, with all its options in proportion", () =
   expect(questionsOf(wider)[2]).toEqual(questionsOf(draft)[2]);
 });
 
+it("keeps the options evenly spread when one corner is pulled", () => {
+  const draft = draftOf(5);
+  const pulled = withRowBox(draft, 1, {
+    topLeft: { x: 90, y: 230 },
+    topRight: { x: 200, y: 190 },
+    bottomRight: { x: 200, y: 250 },
+    bottomLeft: { x: 90, y: 250 },
+  });
+  expect(centers(pulled, 1)?.map(({ x }) => Math.round(x))).toEqual([100, 130, 160, 190]);
+  expect(questionsOf(pulled)[1]?.options.at(-1)?.topRight).toEqual({ x: 200, y: 190 });
+});
+
 it("suggests the topmost writing field as the name", () => {
-  expect(draftOf(1).nameField).toBe(1);
-  const layout = makeLayout([1]);
-  expect(draftFrom({ ...layout, writingFields: [] }, photo).nameField).toBeNull();
-  expect(draftFrom({ ...layout, writingFields: [{ area: boxAt(50, 50) }] }, photo).nameField).toBe(
-    0,
-  );
+  const { writingFields, nameField } = draftOf(1);
+  expect(writingFields.map(({ area }) => centerOf(area).y)).toEqual([60, 120]);
+  expect(nameField).toBe(0);
+  expect(draftFrom({ ...makeLayout([1]), writingFields: [] }, photo).nameField).toBeNull();
 });

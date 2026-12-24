@@ -1,11 +1,12 @@
 import * as Haptics from "expo-haptics";
-import { type ReactNode, useState } from "react";
+import { type ComponentProps, type ReactNode, useState } from "react";
 import { type LayoutChangeEvent, Pressable, StyleSheet, Text, View } from "react-native";
 import Animated, { useReducedMotion } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { useColors } from "../ui/colors.ts";
 import { PRESS_TRANSITION } from "../ui/motion.ts";
+import { WideButton } from "../ui/WideButton.tsx";
 
 /** What the teacher does with the photo above it. */
 export function CheckPanel({
@@ -26,6 +27,15 @@ export function CheckPanel({
       ]}
     >
       {children}
+    </View>
+  );
+}
+
+/** The main button of the panel, a little apart from what is above it. */
+export function PanelButton(button: ComponentProps<typeof WideButton>) {
+  return (
+    <View style={styles.button}>
+      <WideButton {...button} />
     </View>
   );
 }
@@ -191,6 +201,7 @@ const styles = StyleSheet.create({
     paddingTop: 8,
     paddingHorizontal: 16,
   },
+  button: { paddingTop: 8 },
   row: { flexDirection: "row", alignItems: "center", minHeight: 52, gap: 4 },
   rowTitle: { flex: 1, paddingRight: 8, gap: 2 },
   text: { fontSize: 17, lineHeight: 22 },

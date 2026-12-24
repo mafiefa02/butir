@@ -1,3 +1,6 @@
+import * as Arr from "effect/Array";
+import * as Order from "effect/Order";
+
 import type { Box, Point, Question } from "../scanner/LayoutDetection.ts";
 import { centerOf, isInside, moveBox, overlap, type Size } from "./geometry.ts";
 
@@ -10,7 +13,7 @@ export interface Surroundings {
 const difference = (to: Point, from: Point): Point => ({ x: to.x - from.x, y: to.y - from.y });
 
 const middleOf = (values: ReadonlyArray<number>) =>
-  values.toSorted((a, b) => a - b)[Math.floor(values.length / 2)] ?? 0;
+  Arr.sort(values, Order.Number)[Math.floor(values.length / 2)] ?? 0;
 
 const startOf = ({ options: [first] }: Question): Point =>
   first ? centerOf(first) : { x: 0, y: 0 };
