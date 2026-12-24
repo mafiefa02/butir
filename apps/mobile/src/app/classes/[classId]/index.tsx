@@ -1,4 +1,3 @@
-import { Button, Host } from "@expo/ui";
 import { useAtomSet } from "@effect/atom-react";
 import * as Exit from "effect/Exit";
 import { Stack, useRouter } from "expo-router";
@@ -11,6 +10,8 @@ import { PlainList, Row } from "../../../ui/list.tsx";
 import { Loaded } from "../../../ui/Loaded.tsx";
 import { Message } from "../../../ui/Message.tsx";
 import { useClassId } from "../../../ui/params.ts";
+import { HeaderButtons } from "../../../ui/HeaderButtons.tsx";
+import { ActionButton } from "../../../ui/ActionButton.tsx";
 
 function ClassDetails({ found }: { readonly found: SchoolClass }) {
   const router = useRouter();
@@ -39,17 +40,11 @@ function ClassDetails({ found }: { readonly found: SchoolClass }) {
   return (
     <>
       <Stack.Title>{found.name}</Stack.Title>
-      <Stack.Toolbar placement="right">
-        <Stack.Toolbar.Button onPress={addStudents}>Add</Stack.Toolbar.Button>
-      </Stack.Toolbar>
+      <HeaderButtons action={{ label: "Add", onPress: addStudents }} />
       {found.students.length === 0 ? (
         <Message title="No students yet" detail="Paste the class list, one name on each line.">
-          <Host matchContents>
-            <Button label="Add students" onPress={addStudents} />
-          </Host>
-          <Host matchContents>
-            <Button label="Delete class" variant="text" onPress={confirmDelete} />
-          </Host>
+          <ActionButton label="Add students" onPress={addStudents} />
+          <ActionButton label="Delete class" variant="text" onPress={confirmDelete} />
         </Message>
       ) : (
         <PlainList>

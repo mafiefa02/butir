@@ -15,6 +15,7 @@ import { Heading, LongList, Row } from "../../../ui/list.tsx";
 import { Loaded } from "../../../ui/Loaded.tsx";
 import { Message } from "../../../ui/Message.tsx";
 import { useExamId } from "../../../ui/params.ts";
+import { HeaderButtons } from "../../../ui/HeaderButtons.tsx";
 
 const letterOf = (option: number | null | undefined) =>
   option === null || option === undefined ? "–" : optionLetter(option);
@@ -43,11 +44,7 @@ function KeyChanges({
 
   return (
     <>
-      <Stack.Toolbar placement="right">
-        <Stack.Toolbar.Button variant="done" onPress={save}>
-          Save key
-        </Stack.Toolbar.Button>
-      </Stack.Toolbar>
+      <HeaderButtons isDone action={{ label: "Save key", onPress: save }} />
       <LongList
         rows={[
           { key: "key", row: <Heading>New key</Heading> },

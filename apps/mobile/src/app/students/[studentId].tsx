@@ -1,4 +1,3 @@
-import { Button, Host } from "@expo/ui";
 import { useAtomSet } from "@effect/atom-react";
 import * as Cause from "effect/Cause";
 import * as Exit from "effect/Exit";
@@ -12,11 +11,11 @@ import { counted } from "../../exams/score.ts";
 import { classAtom, removeStudentAtom, updateStudentAtom } from "../../storage/atoms.ts";
 import type { SchoolClass } from "../../storage/Classes.ts";
 import { AttendanceNumber } from "../../storage/model.ts";
-import { useColors } from "../../ui/colors.ts";
 import { Field, Form } from "../../ui/form.tsx";
 import { Loaded } from "../../ui/Loaded.tsx";
 import { useClassId } from "../../ui/params.ts";
 import { wholeNumber } from "../../ui/wholeNumber.ts";
+import { ActionButton } from "../../ui/ActionButton.tsx";
 
 function EditStudent({ student }: { readonly student: SchoolClass["students"][number] }) {
   const router = useRouter();
@@ -81,9 +80,12 @@ function EditStudent({ student }: { readonly student: SchoolClass["students"][nu
         }}
       />
       <View style={{ paddingTop: 24, alignItems: "flex-start" }}>
-        <Host matchContents seedColor={useColors().destructive}>
-          <Button label="Delete student" variant="outlined" onPress={confirmDelete} />
-        </Host>
+        <ActionButton
+          tone="destructive"
+          label="Delete student"
+          variant="outlined"
+          onPress={confirmDelete}
+        />
       </View>
     </Form>
   );

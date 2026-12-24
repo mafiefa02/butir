@@ -1,4 +1,3 @@
-import { Button, Host } from "@expo/ui";
 import { useAtomSet, useAtomValue } from "@effect/atom-react";
 import * as Cause from "effect/Cause";
 import * as Exit from "effect/Exit";
@@ -15,6 +14,8 @@ import { PlainList, SwitchRow } from "../../../ui/list.tsx";
 import { Loaded } from "../../../ui/Loaded.tsx";
 import { Message } from "../../../ui/Message.tsx";
 import { useExamId } from "../../../ui/params.ts";
+import { HeaderButtons } from "../../../ui/HeaderButtons.tsx";
+import { ActionButton } from "../../../ui/ActionButton.tsx";
 
 export default function ExamClassesScreen() {
   const router = useRouter();
@@ -40,17 +41,13 @@ export default function ExamClassesScreen() {
   return (
     <>
       <Stack.Title>Classes</Stack.Title>
-      <Stack.Toolbar placement="right">
-        <Stack.Toolbar.Button onPress={newClass}>New</Stack.Toolbar.Button>
-      </Stack.Toolbar>
+      <HeaderButtons action={{ label: "New", onPress: newClass }} />
       <Loaded atom={classesAtom}>
         {(classes) => {
           if (classes.length === 0) {
             return (
               <Message title="No classes yet" detail="Create a class and paste its student names.">
-                <Host matchContents>
-                  <Button label="New class" onPress={newClass} />
-                </Host>
+                <ActionButton label="New class" onPress={newClass} />
               </Message>
             );
           }

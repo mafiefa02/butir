@@ -1,4 +1,3 @@
-import { Button, Host } from "@expo/ui";
 import { useAtomValue } from "@effect/atom-react";
 import * as Option from "effect/Option";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
@@ -11,6 +10,8 @@ import type { ExamSummary } from "../storage/Exams.ts";
 import { PlainList, Row } from "../ui/list.tsx";
 import { Loaded } from "../ui/Loaded.tsx";
 import { Message } from "../ui/Message.tsx";
+import { HeaderButtons } from "../ui/HeaderButtons.tsx";
+import { ActionButton } from "../ui/ActionButton.tsx";
 
 /** What the teacher has to do next, or the average when nothing is left. */
 const examState = (results: ExamResults) => {
@@ -44,12 +45,10 @@ export default function ExamsScreen() {
   return (
     <>
       <Stack.Title large>Exams</Stack.Title>
-      <Stack.Toolbar placement="left">
-        <Stack.Toolbar.Button onPress={() => router.push("/classes")}>Classes</Stack.Toolbar.Button>
-      </Stack.Toolbar>
-      <Stack.Toolbar placement="right">
-        <Stack.Toolbar.Button onPress={newExam}>New</Stack.Toolbar.Button>
-      </Stack.Toolbar>
+      <HeaderButtons
+        action={{ label: "New", onPress: newExam }}
+        secondary={{ label: "Classes", onPress: () => router.push("/classes") }}
+      />
       <Loaded atom={examsAtom}>
         {(exams) =>
           exams.length === 0 ? (
@@ -57,9 +56,7 @@ export default function ExamsScreen() {
               title="No exams yet"
               detail="Create an exam, enter its answer key, then scan the sheets."
             >
-              <Host matchContents>
-                <Button label="New exam" onPress={newExam} />
-              </Host>
+              <ActionButton label="New exam" onPress={newExam} />
             </Message>
           ) : (
             <PlainList>

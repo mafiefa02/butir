@@ -5,6 +5,7 @@ import type { ReactNode } from "react";
 import { ScrollView, StyleSheet, View } from "react-native";
 
 import { useColors } from "./colors.ts";
+import { HeaderButtons } from "./HeaderButtons.tsx";
 
 const SMALL_TEXT = [font({ textStyle: "subheadline" })];
 
@@ -25,18 +26,11 @@ export function Form({
   return (
     <>
       <Stack.Title>{title}</Stack.Title>
-      <Stack.Toolbar placement="left">
-        <Stack.Toolbar.Button onPress={() => router.back()}>Cancel</Stack.Toolbar.Button>
-      </Stack.Toolbar>
-      <Stack.Toolbar placement="right">
-        <Stack.Toolbar.Button
-          variant="done"
-          disabled={onSubmit === undefined}
-          {...(onSubmit && { onPress: onSubmit })}
-        >
-          {action}
-        </Stack.Toolbar.Button>
-      </Stack.Toolbar>
+      <HeaderButtons
+        isDone
+        action={{ label: action, onPress: onSubmit }}
+        cancel={{ label: "Cancel", onPress: () => router.back() }}
+      />
       <ScrollView
         contentInsetAdjustmentBehavior="automatic"
         keyboardShouldPersistTaps="handled"

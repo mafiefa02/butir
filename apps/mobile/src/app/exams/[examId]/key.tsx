@@ -14,6 +14,7 @@ import { examResultsAtom, saveKeyAtom } from "../../../storage/atoms.ts";
 import { useColors } from "../../../ui/colors.ts";
 import { Loaded } from "../../../ui/Loaded.tsx";
 import { useExamId } from "../../../ui/params.ts";
+import { HeaderButtons } from "../../../ui/HeaderButtons.tsx";
 
 const encodeDraft = Schema.encodeSync(DraftKeyParam);
 
@@ -115,20 +116,19 @@ function KeyGrid({ results }: { readonly results: ExamResults }) {
         {entered === draft.length ? "Answer key" : `Answer key · ${entered} of ${draft.length}`}
       </Stack.Title>
       {mustConfirm && (
-        <Stack.Toolbar placement="right">
-          <Stack.Toolbar.Button
-            variant="done"
-            disabled={!isChanged}
-            onPress={() =>
-              router.push({
-                pathname: "/exams/[examId]/key-changes",
-                params: { examId: exam.id, key: encodeDraft(draft) },
-              })
-            }
-          >
-            Next
-          </Stack.Toolbar.Button>
-        </Stack.Toolbar>
+        <HeaderButtons
+          isDone
+          action={{
+            label: "Next",
+            onPress: isChanged
+              ? () =>
+                  router.push({
+                    pathname: "/exams/[examId]/key-changes",
+                    params: { examId: exam.id, key: encodeDraft(draft) },
+                  })
+              : undefined,
+          }}
+        />
       )}
       <FlatList
         contentInsetAdjustmentBehavior="automatic"

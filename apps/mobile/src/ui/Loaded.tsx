@@ -1,4 +1,3 @@
-import { Button, Host } from "@expo/ui";
 import { useAtomRefresh, useAtomValue } from "@effect/atom-react";
 import * as Option from "effect/Option";
 import * as Predicate from "effect/Predicate";
@@ -7,6 +6,7 @@ import type * as Atom from "effect/reactivity/Atom";
 import type { ReactNode } from "react";
 
 import { Message } from "./Message.tsx";
+import { ActionButton } from "./ActionButton.tsx";
 
 const wasDeleted = Predicate.or(
   Predicate.isTagged("ExamNotFound"),
@@ -37,9 +37,7 @@ export function Loaded<A, E>({
   }
   return (
     <Message title="This could not be opened" detail="It may have been deleted.">
-      <Host matchContents>
-        <Button label="Try again" variant="outlined" onPress={refresh} />
-      </Host>
+      <ActionButton label="Try again" variant="outlined" onPress={refresh} />
     </Message>
   );
 }
