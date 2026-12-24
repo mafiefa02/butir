@@ -1,0 +1,44 @@
+import { useAtomValue } from "@effect/atom-react";
+import * as AsyncResult from "effect/reactivity/AsyncResult";
+import { StatusBar } from "expo-status-bar";
+import { StyleSheet, Text, useColorScheme } from "react-native";
+import { SafeAreaProvider, SafeAreaView } from "react-native-safe-area-context";
+
+import { scannerCoreVersionAtom } from "./scanner/atoms.ts";
+
+export function App() {
+  const scheme = useColorScheme() === "dark" ? dark : light;
+  const scannerStatus = AsyncResult.match(useAtomValue(scannerCoreVersionAtom), {
+    onInitial: () => "Memuat pemindai",
+    onFailure: () => "Pemindai tidak tersedia di aplikasi ini",
+    onSuccess: ({ value }) => `Pemindai ${value}`,
+  });
+
+  return (
+    <SafeAreaProvider>
+      <SafeAreaView style={[styles.screen, scheme.screen]}>
+        <Text accessibilityRole="header" style={[styles.title, scheme.text]}>
+          Butir
+        </Text>
+        <Text style={[styles.status, scheme.text]}>{scannerStatus}</Text>
+      </SafeAreaView>
+      <StatusBar style="auto" />
+    </SafeAreaProvider>
+  );
+}
+
+const styles = StyleSheet.create({
+  screen: { flex: 1, alignItems: "center", justifyContent: "center", gap: 8, padding: 24 },
+  title: { fontSize: 34, fontWeight: "700" },
+  status: { fontSize: 17, textAlign: "center" },
+});
+
+const light = StyleSheet.create({
+  screen: { backgroundColor: "#ffffff" },
+  text: { color: "#111111" },
+});
+
+const dark = StyleSheet.create({
+  screen: { backgroundColor: "#111111" },
+  text: { color: "#ffffff" },
+});

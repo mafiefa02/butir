@@ -204,6 +204,8 @@ export default defineConfig({
     rules: {
       "typescript/no-explicit-any": "error",
       "react/react-in-jsx-scope": "off",
+      // Expo's StatusBar takes a theme name as its style.
+      "react/style-prop-object": ["error", { allow: ["StatusBar"] }],
       ...EFFECT_RULES,
     },
     overrides: [
