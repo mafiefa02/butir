@@ -2,7 +2,9 @@
 
 Butir is an app, used from a phone, that scans multiple-choice answer sheets, grades them, and helps teachers fix weak questions. Butir is a working name.
 
-Read [docs/prd.md](docs/prd.md) before you plan or build a feature. It is in Indonesian and is the source of truth for scope, formulas and thresholds. Items marked **(asumsi)** are unproven. If the code needs to differ from the PRD, raise it and update the PRD in the same change.
+Read `docs/prd.md` before you plan or build a feature. It is in Indonesian and is the source of truth for scope, formulas and thresholds. Items marked **(asumsi)** are unproven. If the code needs to differ from the PRD, raise it and update the PRD in the same change.
+
+This repository is public, but the PRD is private and Git ignores it. The file lives in the main checkout on the owner's computer, and T3 Code links it into each new worktree. Never commit it, and never quote it in a commit, pull request, issue or code comment. If `docs/prd.md` is missing, ask the owner for it instead of guessing what it says.
 
 ## Stack
 
@@ -46,7 +48,7 @@ Run these from the root before you push. CI runs the same commands.
 | `pnpm --filter @butir/scanner generate`  | Updates the Nitro files after you change a `.nitro.ts` file. Commit the result |
 
 - Before you write Effect code, read `apps/mobile/node_modules/effect/AGENTS.md`. Effect 4 differs from older versions.
-- CI builds the Android app and opens it in an emulator when a native file changes. The iPhone build is slow and costly, so add the `ios` label to a pull request that changes native code.
+- When a native file changes, CI also builds both apps, opens them in an emulator and a simulator, and checks that the C++ core answers.
 - Never edit `packages/scanner/nitrogen/generated`, or commit `apps/mobile/ios` or `apps/mobile/android`. Tools generate them.
 - A lint rule is an error or it is off. If you must suppress one, write the reason after `--` in the same comment.
 

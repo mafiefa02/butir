@@ -2,7 +2,7 @@
 
 Butir is an Android and iPhone app for teachers. It scans multiple-choice answer sheets, grades them, and shows which questions need fixing. After a question is revised and used again, it compares the two versions.
 
-Butir is a working name. The app currently opens one screen that proves the C++ scanner is connected. The product requirements are in [docs/prd.md](docs/prd.md), in Indonesian. The stack and the code rules are in [AGENTS.md](AGENTS.md).
+Butir is a working name. The app currently opens one screen that proves the C++ scanner is connected. The stack and the code rules are in [AGENTS.md](AGENTS.md).
 
 ## Set up
 

@@ -11,3 +11,6 @@ node_modules/
 
 # Scanner tests built on a computer
 packages/scanner/build/
+
+# The PRD is private and lives only on the owner's computer
+docs/prd.md

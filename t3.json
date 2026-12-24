@@ -9,7 +9,7 @@
     },
     {
       "name": "Set up worktree",
-      "command": "pnpm install --frozen-lockfile",
+      "command": "mkdir -p docs && ln -sfn \"$T3CODE_PROJECT_ROOT/docs/prd.md\" docs/prd.md && pnpm install --frozen-lockfile",
       "icon": "configure",
       "runOnWorktreeCreate": true
     }
