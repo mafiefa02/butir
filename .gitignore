@@ -1,0 +1,10 @@
+node_modules/
+dist/
+*.tsbuildinfo
+*.log
+.DS_Store
+.env*
+!.env.example
+.t3/
+# Agent worktrees made by Claude Code
+.claude/worktrees/

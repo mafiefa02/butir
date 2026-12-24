@@ -1,0 +1,25 @@
+# Butir
+
+Butir is a phone-first web app that scans multiple-choice answer sheets, grades them, and helps teachers fix weak questions. Butir is a working name.
+
+Read [docs/prd.md](docs/prd.md) before you plan or build a feature. It is in Indonesian and is the source of truth for scope, formulas and thresholds. Items marked **(asumsi)** are unproven. If the code needs to differ from the PRD, raise it and update the PRD in the same change.
+
+The tech stack is not chosen yet.
+
+## Rules that must never break
+
+1. **No silent misreads.** A double, blank or faint answer is flagged for the teacher.
+2. **A sheet counts once.** Scanning the same sheet twice never counts it twice.
+3. **Photos stay on the phone.** Scanning works without uploading the photo.
+4. **Names stay on the phone.** The server stores only student codes, answers and scores. Treat coded data as personal data too.
+5. **Workspaces are isolated.** Every exam belongs to one workspace (*ruang kerja*), owned by one teacher or one school. No workspace can read another's data.
+6. **AI never sees per-student data.** It receives only question text, the answer key, the indicator and combined statistics.
+7. **A key change recalculates everything.** Scores and item analysis are redone, and the teacher sees whose score changed.
+
+## Before real student data
+
+Use made-up data only, in tests, fixtures and screenshots, until the three requirements in the PRD section "Data siswa dan privasi" are met.
+
+## Scope
+
+Version 1 is multiple choice only. Check "Tidak termasuk versi 1" in the PRD before you add a feature.
