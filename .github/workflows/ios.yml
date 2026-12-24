@@ -1,0 +1,48 @@
+name: iOS
+
+# macOS minutes cost ten times as much as Linux minutes on a private repo, so this
+# runs only when someone starts it or adds the `ios` label to a pull request.
+on:
+  workflow_dispatch:
+  pull_request:
+    types: [labeled, synchronize]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ios-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  ios:
+    name: iOS
+    if: github.event_name == 'workflow_dispatch' || contains(github.event.pull_request.labels.*.name, 'ios')
+    runs-on: xcode-27
+    timeout-minutes: 60
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_27.2.app
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: ./.github/actions/setup
+      - name: Generate the iOS project
+        working-directory: apps/mobile
+        run: |
+          vp exec expo prebuild --platform ios --no-install
+          pod install --project-directory=ios
+      - name: Build the app
+        working-directory: apps/mobile/ios
+        run: |
+          xcodebuild build -quiet -workspace Butir.xcworkspace -scheme Butir \
+            -configuration Release -sdk iphonesimulator \
+            -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath build ARCHS=arm64 CODE_SIGNING_ALLOWED=NO
+      - name: Open the app in a simulator
+        run: .github/scripts/open-ios.sh
+      - if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ios-screen
+          path: ${{ runner.temp }}/screen
+          if-no-files-found: ignore
+          retention-days: 7
