@@ -4,7 +4,24 @@ Butir is an app, used from a phone, that scans multiple-choice answer sheets, gr
 
 Read [docs/prd.md](docs/prd.md) before you plan or build a feature. It is in Indonesian and is the source of truth for scope, formulas and thresholds. Items marked **(asumsi)** are unproven. If the code needs to differ from the PRD, raise it and update the PRD in the same change.
 
-The platform and tech stack are not chosen yet. Do not assume either.
+## Stack
+
+Butir runs on Android and iPhone from one Expo codebase. No app code exists yet.
+
+| Part | Choice |
+|---|---|
+| App | Expo with TypeScript |
+| Standard controls | Expo UI |
+| Camera | VisionCamera v5 |
+| Scanner | C++, connected through Nitro Modules |
+| Data on the phone | SQLite |
+| Server | Go and Postgres |
+
+- Build the scanner before any other screen. It must pass "Tahap 1: uji teknis" in the PRD on real Android phones and an iPhone.
+- If the camera is the part that fails the test, replace only the camera with native code. Keep the C++ scanner.
+- Keep the C++ scanner free of phone APIs, so that it can also run on a computer against test images.
+- Scanning, scoring and item analysis work offline.
+- The PDF maker and the scanner read the sheet layout from one shared definition.
 
 ## Rules that must never break
 
