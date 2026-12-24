@@ -9,7 +9,8 @@
     "test": "vp test run",
     "knip": "knip",
     "sheet:detect": "pnpm --filter @butir/scanner core:build && packages/scanner/build/tools/detect_layout",
-    "sheet:score": "pnpm --filter @butir/scanner core:build && packages/scanner/build/tools/generate_sheets packages/scanner/build/sheets && packages/scanner/build/tools/score_layouts packages/scanner/build/sheets --save-failures packages/scanner/build/failures"
+    "sheet:score": "pnpm --filter @butir/scanner core:build && packages/scanner/build/tools/generate_sheets packages/scanner/build/sheets && packages/scanner/build/tools/score_layouts packages/scanner/build/sheets --save-failures packages/scanner/build/failures",
+    "sheet:read-score": "pnpm --filter @butir/scanner core:build && packages/scanner/build/tools/generate_sheet_sets packages/scanner/build/sheet-sets && packages/scanner/build/tools/score_readings packages/scanner/build/sheet-sets --save-failures packages/scanner/build/reading-failures"
   },
   "devDependencies": {
     "@effect/tsgo": "0.79.0",

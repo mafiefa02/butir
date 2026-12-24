@@ -4,6 +4,7 @@
 #include <cmath>
 #include <map>
 #include <numeric>
+#include <utility>
 
 namespace butir::scanner {
 
@@ -118,14 +119,7 @@ using Tilt = std::array<double, 4>;
 
 Homography fromTilt(const Tilt& t) { return {{1, t[0], 0, t[1], 1, 0, t[2], t[3], 1}}; }
 
-// Marks that belong on one level row, or on one upright column.
-struct Chain {
-  std::vector<Point> points;
-  bool level;
-};
-
-std::vector<Chain> findChains(const std::vector<Mark>& marks, const std::vector<Lattice>& lattices,
-                              const Homography& toUnit) {
+std::vector<Chain> findChains(const std::vector<Mark>& marks, const std::vector<Lattice>& lattices) {
   std::vector<Chain> chains;
   for (const Lattice& lattice : lattices) {
     std::map<int, int> right;
@@ -146,7 +140,7 @@ std::vector<Chain> findChains(const std::vector<Mark>& marks, const std::vector<
         double step = 0;
         for (int at = start;;) {
           const Rect& box = marks[static_cast<std::size_t>(at)].box;
-          const Point point = toUnit.apply({box.centerX(), box.centerY()});
+          const Point point{box.centerX(), box.centerY()};
           if (!chain.points.empty()) {
             const Point last = chain.points.back();
             const double length = std::hypot(point.x - last.x, point.y - last.y);
@@ -205,8 +199,9 @@ bool solve(std::array<std::array<double, 5>, 4>& system, Tilt& result) {
   return true;
 }
 
-// Repeated weighted least squares. Chains that do not fit, such as text, lose their weight.
-Tilt fitTilt(const std::vector<Chain>& chains) {
+// Repeated least squares. Unless the chains are known, those that do not fit, such as text,
+// lose their weight.
+Tilt fitTilt(const std::vector<Chain>& chains, bool areKnown) {
   constexpr int kRounds = 12;
   constexpr double kStep = 1e-4;
   Tilt tilt{};
@@ -228,7 +223,7 @@ Tilt fitTilt(const std::vector<Chain>& chains) {
     std::array<std::array<double, 5>, 4> system{};
     for (std::size_t i = 0; i < errors.size(); ++i) {
       const double ratio = errors[i] / typical;
-      const double weight = 1 / ((1 + ratio * ratio) * (1 + ratio * ratio));
+      const double weight = areKnown ? 1 : 1 / ((1 + ratio * ratio) * (1 + ratio * ratio));
       for (std::size_t a = 0; a < 4; ++a) {
         for (std::size_t b = 0; b < 4; ++b) system[a][b] += weight * slopes[a][i] * slopes[b][i];
         system[a][4] -= weight * slopes[a][i] * errors[i];
@@ -245,6 +240,17 @@ Tilt fitTilt(const std::vector<Chain>& chains) {
     for (std::size_t k = 0; k < 4; ++k) tilt[k] = std::clamp(tilt[k] + change[k], -kSteepestTilt, kSteepestTilt);
   }
   return tilt;
+}
+
+Homography straighten(std::vector<Chain> chains, bool areKnown, int width, int height) {
+  const double half = std::max(width, height) / 2.0;
+  const Homography toUnit = translation(-width / 2.0, -height / 2.0)
+                                .then({{1 / half, 0, 0, 0, 1 / half, 0, 0, 0, 1}});
+  for (Chain& chain : chains) {
+    for (Point& point : chain.points) point = toUnit.apply(point);
+  }
+  return toUnit.then(fromTilt(fitTilt(chains, areKnown)))
+      .then({{half, 0, 0, 0, half, 0, 0, 0, 1}});
 }
 
 }
@@ -310,12 +316,11 @@ std::vector<Lattice> findLattices(const std::vector<Mark>& marks) {
 
 Homography straighten(const std::vector<Mark>& marks, const std::vector<Lattice>& lattices,
                       int width, int height) {
-  const double half = std::max(width, height) / 2.0;
-  const Homography toUnit = translation(-width / 2.0, -height / 2.0)
-                                .then({{1 / half, 0, 0, 0, 1 / half, 0, 0, 0, 1}});
-  const std::vector<Chain> chains = findChains(marks, lattices, toUnit);
-  return toUnit.then(fromTilt(fitTilt(chains)))
-      .then({{half, 0, 0, 0, half, 0, 0, 0, 1}});
+  return straighten(findChains(marks, lattices), false, width, height);
+}
+
+Homography straighten(std::vector<Chain> known, int width, int height) {
+  return straighten(std::move(known), true, width, height);
 }
 
 }

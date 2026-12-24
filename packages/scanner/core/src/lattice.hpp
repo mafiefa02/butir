@@ -35,9 +35,18 @@ struct Lattice {
 // The largest lattice comes first.
 std::vector<Lattice> findLattices(const std::vector<Mark>& marks);
 
+// Marks that belong on one level row, or on one upright column.
+struct Chain {
+  std::vector<Point> points;
+  bool level;
+};
+
 // The map from the photo to a frame where rows of marks are level and columns upright.
 // Which side is up stays unknown.
 Homography straighten(const std::vector<Mark>& marks, const std::vector<Lattice>& lattices,
                       int width, int height);
+
+// The same from chains that are already known.
+Homography straighten(std::vector<Chain> known, int width, int height);
 
 }

@@ -1,6 +1,7 @@
 #pragma once
 
 #include "image.hpp"
+#include "layout_file.hpp"
 #include "random.hpp"
 
 #include <array>
@@ -32,9 +33,14 @@ struct Page {
   ColorImage image;
   std::map<std::string, std::string> tags;
   std::optional<scanner::Layout> layout;
+  SheetMarks marks;
 };
 
-Page drawAnswerPage(Style style, Mix mix, bool filled, Random& random);
+// The shorter version is the same form with a few questions less.
+enum class Version { kFull, kShorter };
+
+// The form depends only on `print`, and the student only on `pen`. They may be one stream.
+Page drawAnswerPage(Style style, Mix mix, bool filled, Version version, Random& print, Random& pen);
 Page drawOtherPage(OtherPage kind, Random& random);
 
 }

@@ -71,14 +71,20 @@ struct Grid {
 
 class AnswerPage {
  public:
-  AnswerPage(Style style, Mix mix, bool filled, Random& random)
-      : style_{style}, mix_{mix}, random_{random}, page_{random}, option_{chooseOptionPrint()} {
+  AnswerPage(Style style, Mix mix, bool filled, Version version, Random& random, Random& pen)
+      : style_{style},
+        mix_{mix},
+        version_{version},
+        random_{random},
+        penRandom_{pen},
+        page_{random},
+        option_{chooseOptionPrint()} {
     const double blanks = random.uniform(0, 1);
     blanks_ = blanks < 0.55 ? Blanks::kDots : blanks < 0.8 ? Blanks::kLine : Blanks::kTable;
     fieldPitch_ = std::max(page_.textSize * 1.35, mm(random.uniform(5.5, 9)));
     if (!filled) return;
-    pen_ = choosePen(random);
-    const double mark = random.uniform(0, 1);
+    pen_ = choosePen(pen);
+    const double mark = pen.uniform(0, 1);
     if (option_.frame == OptionPrint::Frame::kNone) {
       mark_ = mark < 0.65 ? Mark::kCross : mark < 0.85 ? Mark::kSlash : Mark::kCircle;
     } else {
@@ -125,7 +131,7 @@ class AnswerPage {
     tags_["options"] = std::to_string(grid.optionCount);
     tags_["blocks"] = std::to_string(grid.blocks.size());
     tags_["marks"] = pen_ ? "filled" : "blank";
-    return {std::move(page_.image), std::move(tags_), std::move(layout_)};
+    return {std::move(page_.image), std::move(tags_), std::move(layout_), std::move(marks_)};
   }
 
  private:
@@ -234,19 +240,19 @@ class AnswerPage {
     if (!pen_ || label == "Nilai") return;
     std::string value;
     if (label == "Nama") {
-      value = makeName(random_);
+      value = makeName(penRandom_);
     } else if (label == "Kelas") {
-      value = random_.pick(std::array{"VII B", "IX A", "5", "X IPA 2", "XI TKJ 1"});
+      value = penRandom_.pick(std::array{"VII B", "IX A", "5", "X IPA 2", "XI TKJ 1"});
     } else if (label == "No. Absen") {
-      value = std::to_string(random_.integer(1, 38));
+      value = std::to_string(penRandom_.integer(1, 38));
     } else if (label == "Mata Pelajaran") {
-      value = random_.pick(std::array{"Matematika", "IPA", "B. Indonesia", "PKn", "IPS"});
+      value = penRandom_.pick(std::array{"Matematika", "IPA", "B. Indonesia", "PKn", "IPS"});
     } else {
-      value = makeDate(random_);
+      value = makeDate(penRandom_);
     }
-    const double size = points(random_.uniform(13, 17));
-    const double start = topLeft.x + mm(random_.uniform(1.5, 5));
-    writeByHand(page_.canvas, *pen_, {start, bottomRight.y - mm(random_.uniform(0, 1.2))}, size, value, random_);
+    const double size = points(penRandom_.uniform(13, 17));
+    const double start = topLeft.x + mm(penRandom_.uniform(1.5, 5));
+    writeByHand(page_.canvas, *pen_, {start, bottomRight.y - mm(penRandom_.uniform(0, 1.2))}, size, value, penRandom_);
   }
 
   double drawNumberGrid(double left, double top, int columns, double pitch) {
@@ -272,22 +278,26 @@ class AnswerPage {
     digitPrint.hasLetter = true;
 
     scanner::NumberGrid grid;
+    std::vector<std::vector<int>> digits(static_cast<std::size_t>(columns));
     for (int column = 0; column < columns; ++column) {
       const double x = left + (column + 0.5) * pitch;
-      const int digit = random_.integer(0, 9);
+      const int digit = penRandom_.integer(0, 9);
       std::array<Box, 10> boxes{};
       for (int row = 0; row < 10; ++row) {
         const Point centre{x, y + (row + 0.5) * pitch};
         boxes[static_cast<std::size_t>(row)] = printOption(digitPrint, centre, static_cast<char>('0' + row));
       }
       if (pen_) {
-        drawMark(page_.canvas, *pen_, Mark::kShade, {x, y + (digit + 0.5) * pitch}, digitPrint.size, random_);
+        digits[static_cast<std::size_t>(column)].push_back(digit);
+        drawMark(page_.canvas, *pen_, Mark::kShade, {x, y + (digit + 0.5) * pitch}, digitPrint.size,
+                 penRandom_);
         writeByHand(page_.canvas, *pen_, {x - pitch * 0.2, boxBottom - pitch * 0.2}, pitch,
-                    std::to_string(digit), random_);
+                    std::to_string(digit), penRandom_);
       }
       grid.columns.push_back(boxes);
     }
     layout_.numberGrids.push_back(std::move(grid));
+    marks_.numberGrids.push_back(std::move(digits));
     tags_["grid-columns"] = std::to_string(columns);
     return y + 10 * pitch;
   }
@@ -397,7 +407,20 @@ class AnswerPage {
     }
     const double spare = freeWidth - used - (blockCount - 1) * grid.blockGap;
     grid.startX = page_.left + (random_.chance(0.5) ? spare / 2 : 0);
+    if (version_ == Version::kShorter) dropQuestions(grid);
     return grid;
+  }
+
+  // The same form for an exam with fewer questions.
+  static void dropQuestions(Grid& grid) {
+    constexpr int kDropped = 5;
+    if (grid.numberedAcross) {
+      for (Block& block : grid.blocks) --block.rows;
+    } else if (grid.blocks.back().rows > 1) {
+      grid.blocks.back().rows -= std::min(kDropped, grid.blocks.back().rows - 1);
+    } else {
+      grid.blocks.pop_back();
+    }
   }
 
   double drawGrid(const Grid& grid, double top) {
@@ -448,9 +471,7 @@ class AnswerPage {
       x += grid.blockWidth(block) + grid.blockGap;
     }
     std::ranges::sort(questions, {}, &scanner::Question::number);
-    if (pen_) {
-      for (const auto& question : questions) answer(question);
-    }
+    for (const auto& question : questions) answer(question);
     layout_.questions = std::move(questions);
     return bottom;
   }
@@ -478,7 +499,7 @@ class AnswerPage {
         const Point centre{left + grid.numberWidth + (option + 0.5) * optionPitch, y};
         question.options.push_back(printOption(option_, centre, static_cast<char>('A' + option)));
       }
-      if (pen_) answer(question);
+      answer(question);
       layout_.questions.push_back(std::move(question));
       y += mm(8);
     }
@@ -543,19 +564,24 @@ class AnswerPage {
   }
 
   void answer(const scanner::Question& question) {
-    if (random_.chance(0.1)) return;
+    QuestionMarks& places = marks_.questions.emplace_back();
+    if (!pen_ || penRandom_.chance(0.1)) return;
     const auto mark = [&](std::size_t option) {
-      drawMark(page_.canvas, *pen_, mark_, centreOf(question.options[option]), option_.markSize(), random_);
+      drawMark(page_.canvas, *pen_, mark_, centreOf(question.options[option]), option_.markSize(), penRandom_);
     };
     const auto last = static_cast<int>(question.options.size()) - 1;
-    const auto choice = static_cast<std::size_t>(random_.integer(0, last));
+    const auto choice = static_cast<std::size_t>(penRandom_.integer(0, last));
     mark(choice);
-    if (random_.chance(0.07)) {
+    places.marked.push_back(static_cast<int>(choice));
+    if (penRandom_.chance(0.07)) {
       const auto other = (choice + 1) % question.options.size();
       mark(other);
+      places.marked.push_back(static_cast<int>(other));
       // Half of the second marks are corrections, and the rest are double answers.
-      if (random_.chance(0.5)) {
-        strikeOut(page_.canvas, *pen_, centreOf(question.options[choice]), option_.markSize(), random_);
+      if (penRandom_.chance(0.5)) {
+        strikeOut(page_.canvas, *pen_, centreOf(question.options[choice]), option_.markSize(), penRandom_);
+        places.struckOut.push_back(places.marked.front());
+        places.marked.erase(places.marked.begin());
       }
     }
   }
@@ -568,7 +594,10 @@ class AnswerPage {
 
   Style style_;
   Mix mix_;
+  Version version_;
+  // What is printed and what the student does are separate, so that two sheets can share a form.
   Random& random_;
+  Random& penRandom_;
   PageWriter page_;
   OptionPrint option_;
   std::optional<Pen> pen_;
@@ -577,13 +606,14 @@ class AnswerPage {
   double fieldPitch_;
   int labelsUsed_ = 0;
   scanner::Layout layout_;
+  SheetMarks marks_;
   std::map<std::string, std::string> tags_;
 };
 
 }
 
-Page drawAnswerPage(Style style, Mix mix, bool filled, Random& random) {
-  return AnswerPage{style, mix, filled, random}.draw();
+Page drawAnswerPage(Style style, Mix mix, bool filled, Version version, Random& print, Random& pen) {
+  return AnswerPage{style, mix, filled, version, print, pen}.draw();
 }
 
 }

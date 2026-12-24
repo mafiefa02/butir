@@ -11,6 +11,8 @@ namespace butir::scanner {
 // Printed ink with the paper brightness divided away. 0 is paper and 255 is black.
 struct InkImage {
   Raster<std::uint8_t> darkness;
+  // The brightness of the paper, much smaller than the image.
+  Raster<std::uint8_t> paper;
   // How dark solid print is, and how dark clean paper gets by chance.
   double inkLevel = 0;
   double noiseLevel = 0;

@@ -1,7 +1,5 @@
 #include "page.hpp"
 
-#include "image.hpp"
-
 #include <algorithm>
 #include <utility>
 
@@ -13,6 +11,8 @@ namespace {
 constexpr double kShortestRule = 0.035;
 constexpr double kThickestRule = 0.004;
 constexpr double kLargestMark = 0.05;
+// The flattened sheet may be this much larger than the photo.
+constexpr double kLargestGrowth = 1.5;
 
 // Makes the rules and their blurred edges as bright as paper. Other ink stays.
 void eraseRules(Page& page) {
@@ -35,6 +35,26 @@ void findShapes(Page& page) {
   page.lattices = findLattices(page.marks);
 }
 
+FlatPage redraw(const InkImage& image, Homography straight) {
+  const int width = image.darkness.width;
+  const int height = image.darkness.height;
+  // Makes room for the corners of the photo, which move apart when the sheet is flattened.
+  Rect area{0, 0, 0, 0};
+  for (const Point corner : {Point{0, 0}, Point{width + 0.0, 0}, Point{0, height + 0.0},
+                             Point{width + 0.0, height + 0.0}}) {
+    const Point moved = straight.apply(corner);
+    area.left = std::min(area.left, std::max(moved.x, -kLargestGrowth * width / 2));
+    area.right = std::max(area.right, std::min(moved.x, kLargestGrowth * width / 2));
+    area.top = std::min(area.top, std::max(moved.y, -kLargestGrowth * height / 2));
+    area.bottom = std::max(area.bottom, std::min(moved.y, kLargestGrowth * height / 2));
+  }
+  straight = straight.then(translation(-area.left, -area.top));
+  return {readPage(warp(image.darkness, straight.inverse(), static_cast<int>(area.width()),
+                        static_cast<int>(area.height())),
+                   image.threshold()),
+          straight};
+}
+
 }
 
 Page readPage(Raster<std::uint8_t> darkness, double threshold) {
@@ -51,6 +71,15 @@ Page readPage(Raster<std::uint8_t> darkness, double threshold) {
   eraseRules(page);
   findShapes(page);
   return page;
+}
+
+FlatPage flattenPage(const InkImage& image) {
+  const Page page = readPage(image.darkness, image.threshold());
+  return redraw(image, straighten(page.marks, page.lattices, image.darkness.width, image.darkness.height));
+}
+
+FlatPage flattenPage(const InkImage& image, const std::vector<Chain>& known) {
+  return redraw(image, straighten(known, image.darkness.width, image.darkness.height));
 }
 
 Page turnPage(const Page& page) {
